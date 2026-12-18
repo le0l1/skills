@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fusion"
+  short_description: "Persistent Paseo Pi sidekick for implementation"
+  default_prompt: "Use $fusion via the Paseo skill: keep yourself as lead (planning, diff review, final testing/verification), confirm the sidekick model with the user once at task start (default a configured Pi model such as pi/<vendor>/<model>, high thinking, no modeId because Pi has no permission modes), then delegate code implementation to one persistent Pi sidekick agent."
