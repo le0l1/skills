@@ -1,5 +1,5 @@
 .DS_Store
-swarm/sessions/
+skills/swarm/sessions/
 **/sessions/
 node_modules/
 *.log
