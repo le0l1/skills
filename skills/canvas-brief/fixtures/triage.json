@@ -1,27 +1,27 @@
 {
   "meta": {
     "id": "canvas-brief-triage",
-    "title": "门户微应用白屏排障复盘",
-    "subtitle": "坏缓存解码失败 · 证据分级与止血",
+    "title": "API 网关 P99 延迟突增排障复盘",
+    "subtitle": "连接池耗尽与慢查询叠加 · 证据分级与止血",
     "eyebrow": "CANVAS BRIEF / TRIAGE",
-    "generatedAt": "2026-12-21",
+    "generatedAt": "2026-01-15",
     "version": "1.0.0",
     "tags": [
       "排障",
-      "白屏",
-      "Service Worker",
-      "缓存"
+      "延迟突增",
+      "连接池",
+      "复盘"
     ],
     "defaultView": "auto",
     "showEdges": false
   },
   "summary": {
-    "headline": "同源 iframe 微应用静态资源坏缓存导致解码失败白屏。",
-    "lead": "用户刷新仍命中同一份坏缓存；页面侧无统一拦截入口。结论基于日志时间线与 worker 旁路校验证据，止血采用灰度旁路 reload，而非 respondWith 接管。",
-    "oneLiner": "根因：本地 HTTP 缓存截断/错乱；排除：网关 5xx 与主站 /static 自身失败。",
+    "headline": "缺失复合索引导致批量查询退化为全表扫描，耗尽数据库连接池并引发网关 P99 飙升。",
+    "lead": "峰值流量触发了新上线的按状态+时间范围过滤接口，单次查询耗时从 12ms 涨至 1.8s，占满业务库连接池并拖慢同库其他读接口。先降级该查询路由止血，再在线补建索引恢复。",
+    "oneLiner": "根因：新接口缺少 (status, created_at) 复合索引；排除：网络抖动与上游限流。",
     "principles": [
       "证据分级：已验证 / 推断 / 未验证",
-      "止血不扩大风险面",
+      "先止血恢复核心面，再根治",
       "默认不画连线，靠分区与关联高亮"
     ]
   },
@@ -34,7 +34,7 @@
     {
       "id": "z-conclusion",
       "title": "01 结论与证据等级",
-      "subtitle": "置信度 · 取证决策 · 影响面",
+      "subtitle": "判断结论 · 关键指标 · 影响面",
       "row": 1,
       "col": 1,
       "span": 6,
@@ -56,7 +56,7 @@
     {
       "id": "z-timeline",
       "title": "02 触发与时间线",
-      "subtitle": "从告警到复现的关键步骤",
+      "subtitle": "从告警到止血恢复的关键节点",
       "row": 2,
       "col": 1,
       "span": 12,
@@ -67,7 +67,7 @@
     {
       "id": "z-fix",
       "title": "04 代码落点与止血",
-      "subtitle": "改哪里 · 怎么验证 · 回滚",
+      "subtitle": "改哪里 · 怎么验证 · 示意",
       "row": 3,
       "col": 1,
       "span": 12,
@@ -83,31 +83,22 @@
       "kind": "summary",
       "tone": "green",
       "badge": "结论",
-      "title": "坏缓存解码失败（已验证）",
-      "summary": "iframe 应用 /e-static/<APP>/ JS 解码失败白屏；旁路读 body 复现同一失败，reload 后恢复。",
+      "title": "慢查询打满连接池（已验证）",
+      "summary": "EXPLAIN 证实新接口触发全表扫描，连接池等待队列占满后拖垮同实例读请求。",
       "bullets": [
-        "置信度：高（日志 + 复现）",
-        "取证：worker 旁路校验命中"
+        "证据等级：已验证（慢日志 + EXPLAIN + 连接池监控）",
+        "止血后 P99 在 2 分钟内回落至基线"
       ],
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
+      "layout": { "order": 1, "span": 12 },
       "detail": {
         "kicker": "CONCLUSION",
         "paragraphs": [
-          "多用户会话在同一 URL 上出现 SynError/解码失败；本地缓存体长度异常。",
-          "灰度开启旁路校验后，失败 URL 经 cache:'reload' 重取成功。"
+          "慢查询日志显示同一模板 SQL 占故障时段总耗时的 84%。",
+          "在线创建复合索引并恢复路由后，单次查询降至 9ms，连接池使用率回落至 18%。"
         ],
         "kv": [
-          {
-            "label": "影响面",
-            "value": "命中灰度的 iframe 微应用"
-          },
-          {
-            "label": "证据等级",
-            "value": "已验证"
-          }
+          { "label": "影响面", "value": "共享同一读库的订单与列表查询接口" },
+          { "label": "证据等级", "value": "已验证" }
         ]
       }
     },
@@ -117,34 +108,17 @@
       "kind": "metrics",
       "tone": "neutral",
       "badge": "指标",
-      "title": "本轮取证摘要",
-      "summary": "关键数字帮助对齐影响与收敛。",
+      "title": "故障窗口关键数字",
+      "summary": "对齐故障烈度与恢复速度。",
       "metrics": [
-        {
-          "label": "复现会话",
-          "value": "3"
-        },
-        {
-          "label": "失败 URL",
-          "value": "2"
-        },
-        {
-          "label": "respondWith",
-          "value": "0"
-        },
-        {
-          "label": "TTL 窗口",
-          "value": "5m"
-        }
+        { "label": "P99 峰值", "value": "2.4s" },
+        { "label": "影响时长", "value": "14m" },
+        { "label": "连接池峰值", "value": "100%" },
+        { "label": "索引后耗时", "value": "9ms" }
       ],
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
+      "layout": { "order": 2, "span": 12 },
       "detail": {
-        "paragraphs": [
-          "数字来自测试环境复现台账，非生产全量统计。"
-        ]
+        "paragraphs": ["指标来自统一监控面板与慢查询采样统计。"]
       }
     },
     {
@@ -153,20 +127,16 @@
       "kind": "decision",
       "tone": "red",
       "badge": "根因",
-      "title": "本地坏缓存（已验证）",
-      "summary": "缓存体截断/编码错乱，解码阶段才暴露；刷新仍命中坏副本。",
+      "title": "缺失复合索引（已验证）",
+      "summary": "查询条件同时过滤 status 与 created_at 范围，仅命中单列索引导致大量回表与扫描。",
       "bullets": [
-        "arrayBuffer 解码失败可复现",
-        "reload 后内容长度恢复正常"
+        "扫描行数约 120 万行/次",
+        "并发升高后迅速耗尽 50 个连接"
       ],
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
+      "layout": { "order": 1, "span": 12 },
       "detail": {
         "paragraphs": [
-          "排除网关随机 5xx：同期接入层无对应峰值。",
-          "排除主站 /static：主站已有自身重试且本次故障 URL 均在 /e-static/。"
+          "测试环境表数据量不足 5000 行，未能暴露全表扫描问题。"
         ]
       }
     },
@@ -179,21 +149,18 @@
       "title": "已排除与未验证",
       "summary": "诚实区分证据边界，避免过度归因。",
       "bullets": [
-        "已排除：门户主站打包损坏",
-        "已排除：全站 respondWith 回归",
-        "未验证：跨地域 CDN 边缘一致性"
+        "已排除：网关节点 CPU/内存瓶颈",
+        "已排除：第三方上游限流",
+        "未验证：只读副本延迟在极端写入峰值下的叠加效应"
       ],
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
+      "layout": { "order": 2, "span": 12 },
       "detail": {
         "sections": [
           {
-            "heading": "数据缺口",
+            "heading": "后续补齐项",
             "items": [
-              "缺少边缘节点原始缓存对象导出",
-              "生产侧尚未做按 APP ID 的失败率看板"
+              "CI 增加迁移脚本的索引与 EXPLAIN 静态检查",
+              "为慢接口配置独立超时与查询限流"
             ]
           }
         ]
@@ -205,21 +172,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "T1",
-      "title": "告警触发",
-      "summary": "用户反馈白屏；JS 错误聚合出现解码类异常。",
-      "bullets": [
-        "时段集中",
-        "同一 APP 资源 URL"
-      ],
-      "layout": {
-        "order": 1,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "告警来自错误聚合看板，非单一用户偶发。"
-        ]
-      }
+      "title": "延迟告警触发",
+      "summary": "10:12 网关 P99 突破 1.5s 阈值，错误率开始抬升。",
+      "bullets": ["集中于读接口", "写接口基本稳定"],
+      "layout": { "order": 1, "span": "auto" },
+      "detail": { "paragraphs": ["值班人员通过 Trace 聚合定位到数据库等待耗时占比最高。"] }
     },
     {
       "id": "t-step2",
@@ -227,21 +184,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "T2",
-      "title": "范围收敛",
-      "summary": "确认故障面在 iframe /e-static，而非门户壳层。",
-      "bullets": [
-        "主站可打开",
-        "iframe 内脚本失败"
-      ],
-      "layout": {
-        "order": 2,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "对比同源主文档与 iframe 子文档请求差异。"
-        ]
-      }
+      "title": "定位慢查询模板",
+      "summary": "10:17 慢日志锁定新增列表查询 SQL，连接池使用率 100%。",
+      "bullets": ["单 SQL 占比 84%", "EXPLAIN 为全表扫描"],
+      "layout": { "order": 2, "span": "auto" },
+      "detail": { "paragraphs": ["确认该查询由当天上午发布的过滤能力引入。"] }
     },
     {
       "id": "t-step3",
@@ -249,21 +196,11 @@
       "kind": "step",
       "tone": "amber",
       "badge": "T3",
-      "title": "复现坏缓存",
-      "summary": "旁路读取触发解码失败；reload 后成功。",
-      "bullets": [
-        "只读不接管",
-        "失败最多重试 1 次"
-      ],
-      "layout": {
-        "order": 3,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "复现环境注入灰度键 portal_asset_decode_check_gray。"
-        ]
-      }
+      "title": "开关降级止血",
+      "summary": "10:21 关闭该高级筛选入口并释放积压连接，核心接口恢复。",
+      "bullets": ["P99 2 分钟回落", "零数据不一致"],
+      "layout": { "order": 3, "span": "auto" },
+      "detail": { "paragraphs": ["降级期间用户仍可使用默认列表视图。"] }
     },
     {
       "id": "t-step4",
@@ -271,21 +208,11 @@
       "kind": "step",
       "tone": "green",
       "badge": "T4",
-      "title": "止血生效",
-      "summary": "后续请求绕过坏缓存；页面加载路径未被 SW 改写。",
-      "bullets": [
-        "0× respondWith",
-        "灰度可摘除回滚"
-      ],
-      "layout": {
-        "order": 4,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "回滚策略：摘除灰度键并刷新受控旧页。"
-        ]
-      }
+      "title": "在线加索引恢复",
+      "summary": "10:26 无锁创建复合索引并验证执行计划，随后恢复入口。",
+      "bullets": ["单次耗时降至 9ms", "持续观察无复发"],
+      "layout": { "order": 4, "span": "auto" },
+      "detail": { "paragraphs": ["使用 CONCURRENTLY 在线建索引，避免阻塞读写。"] }
     },
     {
       "id": "t-code",
@@ -293,25 +220,14 @@
       "kind": "code",
       "tone": "blue",
       "badge": "落点",
-      "title": "旁路校验关键片段",
-      "summary": "fetch 事件只观察，不 respondWith。",
-      "code": "self.addEventListener('fetch', (event) => {\n  // never event.respondWith(...)\n  maybeCheckInBackground(event.request)\n})",
-      "bullets": [
-        "public/sw.js",
-        "asset-decode-sw.ts"
-      ],
-      "layout": {
-        "order": 1,
-        "span": 4
-      },
+      "title": "补建复合索引 SQL",
+      "summary": "按等值列在前、范围列在后建立无锁索引。",
+      "code": "CREATE INDEX CONCURRENTLY idx_orders_status_created\nON orders (status, created_at DESC);",
+      "bullets": ["migrations/0042_add_orders_index.sql", "src/repositories/order-repo.ts"],
+      "layout": { "order": 1, "span": 4 },
       "detail": {
-        "paragraphs": [
-          "完整逻辑见 worker 单测与讲解文档。"
-        ],
-        "files": [
-          "public/sw.js",
-          "src/utils/asset-decode-sw.ts"
-        ]
+        "paragraphs": ["同步在仓储层限制单次最大分页窗口为 90 天。"],
+        "files": ["migrations/0042_add_orders_index.sql", "src/repositories/order-repo.ts"]
       }
     },
     {
@@ -319,22 +235,12 @@
       "zone": "z-fix",
       "kind": "decision",
       "tone": "green",
-      "badge": "止血",
-      "title": "灰度旁路 + reload",
-      "summary": "严格命中才注册；失败 URL 有界重试；延迟停用可接受。",
-      "bullets": [
-        "不扩大为全站拦截",
-        "单测锁白名单与 TTL"
-      ],
-      "layout": {
-        "order": 2,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "验证：页面侧/Worker 侧单测 + 冒烟台。"
-        ]
-      }
+      "badge": "防复发",
+      "title": "索引门禁 + 查询预算",
+      "summary": "为列表查询设置 500ms 语句超时与最大时间跨度，上线前校验执行计划。",
+      "bullets": ["避免单条慢 SQL 拖垮公共池", "大表变更前强制 EXPLAIN 评审"],
+      "layout": { "order": 2, "span": 4 },
+      "detail": { "paragraphs": ["长期可拆分高开销报表查询至独立只读实例。"] }
     },
     {
       "id": "t-shot",
@@ -342,52 +248,21 @@
       "kind": "image",
       "tone": "neutral",
       "badge": "示意",
-      "title": "校验通过标记（示意）",
+      "title": "恢复确认标记（示意）",
       "summary": "本地 SVG 内嵌示例，演示 image 卡片。",
       "image": {
         "src": "assets/mark.svg",
         "caption": "fixtures/assets/mark.svg（构建时 base64 内嵌）",
         "alt": "ok mark"
       },
-      "layout": {
-        "order": 3,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "真实排障可替换为脱敏截图。"
-        ]
-      }
+      "layout": { "order": 3, "span": 4 },
+      "detail": { "paragraphs": ["真实排障可替换为脱敏监控截图。"] }
     }
   ],
   "relations": [
-    {
-      "id": "r1",
-      "from": "t-step1",
-      "to": "t-conclusion",
-      "label": "触发结论",
-      "kind": "support"
-    },
-    {
-      "id": "r2",
-      "from": "t-root",
-      "to": "t-conclusion",
-      "label": "根因支撑",
-      "kind": "support"
-    },
-    {
-      "id": "r3",
-      "from": "t-fix",
-      "to": "t-step4",
-      "label": "止血动作",
-      "kind": "relate"
-    },
-    {
-      "id": "r4",
-      "from": "t-code",
-      "to": "t-fix",
-      "label": "实现落点",
-      "kind": "verify"
-    }
+    { "id": "r1", "from": "t-step1", "to": "t-conclusion", "label": "触发结论", "kind": "support" },
+    { "id": "r2", "from": "t-root", "to": "t-conclusion", "label": "根因支撑", "kind": "support" },
+    { "id": "r3", "from": "t-fix", "to": "t-step4", "label": "防复发动作", "kind": "relate" },
+    { "id": "r4", "from": "t-code", "to": "t-fix", "label": "实现落点", "kind": "verify" }
   ]
 }

@@ -1,26 +1,26 @@
 {
   "meta": {
     "id": "canvas-brief-acceptance",
-    "title": "Asset Decode SW · 冒烟验收汇总",
-    "subtitle": "灰度命中 / 白名单范围 / TTL / 延迟停用",
+    "title": "v2.0 发布前冒烟验收汇总",
+    "subtitle": "核心主流程 / 权限拦截 / 降级回滚 / 已知限制",
     "eyebrow": "CANVAS BRIEF / ACCEPTANCE",
-    "generatedAt": "2026-12-21",
+    "generatedAt": "2026-01-15",
     "tags": [
       "验收",
       "冒烟",
-      "SW"
+      "发布准出"
     ],
     "defaultView": "auto",
     "showEdges": false
   },
   "summary": {
-    "headline": "本轮冒烟：核心路径通过，1 项需人工确认。",
-    "lead": "页面侧注册/注销与 worker 白名单旁路均已按清单执行；延迟停用语义按设计接受，不记为缺陷。跨地域 CDN 一致性未纳入本轮。",
+    "headline": "本轮冒烟：核心路径全部通过，1 项需人工确认，1 项因环境缺失标记未验证。",
+    "lead": "主流程读写、鉴权拒绝路径与开关回滚均已实测通过；已知弱网离线提示文案待产品确认；多地域容灾切换因预发无双活环境未纳入本轮。",
     "oneLiner": "总判定：有条件通过（Conditional Pass）。",
     "principles": [
-      "通过/不通过/受阻三分法",
+      "通过/人工/受阻三分法",
       "截图与规则可追溯",
-      "不把设计取舍写成缺陷"
+      "不把环境缺失包装为通过"
     ]
   },
   "archetype": {
@@ -43,7 +43,7 @@
     {
       "id": "a-groups",
       "title": "02 分组结果",
-      "subtitle": "通过 / 不通过 / 受阻",
+      "subtitle": "通过 / 人工确认 / 受阻",
       "row": 2,
       "col": 1,
       "span": 12,
@@ -82,19 +82,14 @@
       "tone": "green",
       "badge": "总判定",
       "title": "有条件通过",
-      "summary": "阻断项为 0；1 项人工确认（延迟停用体验说明是否写入发布说明）。",
+      "summary": "阻断项为 0；1 项文案待产品确认；双活切换标记为已知未覆盖项。",
       "bullets": [
-        "核心注册/注销：通过",
-        "白名单旁路：通过"
+        "核心主流程与权限边界：通过",
+        "开关降级与回滚演练：通过"
       ],
-      "layout": {
-        "order": 1,
-        "span": 8
-      },
+      "layout": { "order": 1, "span": 8 },
       "detail": {
-        "paragraphs": [
-          "有条件通过不等于免回归；扩面前仍需观察错误率。"
-        ]
+        "paragraphs": ["有条件通过需在灰度放量前确认人工项，并持续关注错误率。"]
       }
     },
     {
@@ -104,33 +99,16 @@
       "tone": "neutral",
       "badge": "KPI",
       "title": "本轮统计",
-      "summary": "分母为计划执行项，缺失不计通过。",
+      "summary": "分母为计划执行项，受阻项不计入通过。",
       "metrics": [
-        {
-          "label": "计划项",
-          "value": "12"
-        },
-        {
-          "label": "通过",
-          "value": "10"
-        },
-        {
-          "label": "人工",
-          "value": "1"
-        },
-        {
-          "label": "受阻",
-          "value": "1"
-        }
+        { "label": "计划项", "value": "12" },
+        { "label": "通过", "value": "10" },
+        { "label": "人工", "value": "1" },
+        { "label": "受阻", "value": "1" }
       ],
-      "layout": {
-        "order": 2,
-        "span": 4
-      },
+      "layout": { "order": 2, "span": 4 },
       "detail": {
-        "paragraphs": [
-          "受阻项：跨地域 CDN 一致性缺少环境，标记未验证。"
-        ]
+        "paragraphs": ["受阻项：预发环境无双活机房，未执行跨地域切换演练。"]
       }
     },
     {
@@ -140,22 +118,15 @@
       "tone": "green",
       "badge": "通过",
       "title": "已通过分组",
-      "summary": "注册语义、白名单、reload 一次、TTL 惰性。",
+      "summary": "核心读写、越权拒绝、幂等提交与配置回滚均符合预期。",
       "bullets": [
-        "命中只 register",
-        "未命中注销自有 root",
-        "从不 respondWith",
-        "失败仅 reload 1 次"
+        "创建/查询/更新主链路正常",
+        "无权限角色返回 403 且无数据泄露",
+        "重复提交幂等返回原结果",
+        "关闭开关后 30 秒内回落旧路径"
       ],
-      "layout": {
-        "order": 1,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "对应用例见页面侧/Worker 侧单测。"
-        ]
-      }
+      "layout": { "order": 1, "span": 4 },
+      "detail": { "paragraphs": ["对应自动化用例与手工冒烟记录已归档。"] }
     },
     {
       "id": "a-fail",
@@ -164,20 +135,13 @@
       "tone": "amber",
       "badge": "人工",
       "title": "需人工确认",
-      "summary": "延迟停用是否写入发布说明与值班手册。",
+      "summary": "弱网超时提示语与帮助文档链接待产品最终拍板。",
       "bullets": [
-        "非功能缺陷",
-        "需产品/值班确认文案"
+        "非功能阻断项",
+        "确认后可随小版本文案更新"
       ],
-      "layout": {
-        "order": 2,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "建议补充：摘灰度后仍需刷新旧页才会退出控制。"
-        ]
-      }
+      "layout": { "order": 2, "span": 4 },
+      "detail": { "paragraphs": ["建议统一提示语风格并附带重试按钮。"] }
     },
     {
       "id": "a-block",
@@ -186,20 +150,13 @@
       "tone": "red",
       "badge": "受阻",
       "title": "未执行 / 受阻",
-      "summary": "跨地域边缘一致性本轮无环境。",
+      "summary": "跨地域双活容灾切换缺少预发演练环境。",
       "bullets": [
         "不计入通过率分子",
-        "记入已知限制"
+        "记入发布说明已知限制"
       ],
-      "layout": {
-        "order": 3,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "后续若补测，单独追加简报版本。"
-        ]
-      }
+      "layout": { "order": 3, "span": 4 },
+      "detail": { "paragraphs": ["计划在下一次演练窗口单独补测。"] }
     },
     {
       "id": "a-matrix",
@@ -208,62 +165,20 @@
       "tone": "neutral",
       "badge": "规则表",
       "title": "检查项明细",
-      "summary": "关键规则与结果。",
+      "summary": "关键验收规则与执行结果。",
       "table": {
-        "columns": [
-          "#",
-          "检查项",
-          "结果",
-          "说明"
-        ],
+        "columns": ["#", "检查项", "结果", "说明"],
         "rows": [
-          [
-            "1",
-            "严格命中只注册",
-            "通过",
-            "不查不注销"
-          ],
-          [
-            "2",
-            "未命中注销自有",
-            "通过",
-            "不误删其他 SW"
-          ],
-          [
-            "3",
-            "白名单 /e-static",
-            "通过",
-            "静态/libs 跳过"
-          ],
-          [
-            "4",
-            "reload 一次",
-            "通过",
-            "再失败放弃"
-          ],
-          [
-            "5",
-            "延迟停用说明",
-            "人工",
-            "文案确认中"
-          ],
-          [
-            "6",
-            "跨地域一致性",
-            "受阻",
-            "缺环境"
-          ]
+          ["1", "主流程创建与查询", "通过", "接口与页面状态一致"],
+          ["2", "越权访问拦截", "通过", "返回 403，无敏感字段"],
+          ["3", "重复请求幂等", "通过", "无重复记录"],
+          ["4", "开关降级回滚", "通过", "30s 内恢复旧逻辑"],
+          ["5", "弱网提示文案", "人工", "待产品确认"],
+          ["6", "跨地域切换", "受阻", "预发缺双活环境"]
         ]
       },
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "完整原始记录可附在附录，不进卡片正面。"
-        ]
-      }
+      "layout": { "order": 1, "span": 12 },
+      "detail": { "paragraphs": ["完整原始日志留存测试台账，不堆进卡片正面。"] }
     },
     {
       "id": "a-img",
@@ -278,15 +193,8 @@
         "caption": "1×1 占位图（示例）",
         "alt": "dot"
       },
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "真实验收请替换为脱敏截图。"
-        ]
-      }
+      "layout": { "order": 2, "span": 12 },
+      "detail": { "paragraphs": ["真实验收请替换为脱敏截图。"] }
     },
     {
       "id": "a-method",
@@ -295,21 +203,14 @@
       "tone": "blue",
       "badge": "方法",
       "title": "验证方法",
-      "summary": "单测 + 冒烟台 + 灰度注入。",
+      "summary": "自动化回归 + 预发冒烟 + 回滚演练。",
       "bullets": [
-        "npm test 相关 spec",
-        "docs 冒烟页",
-        "代理注入灰度 JSON"
+        "单元与集成测试全量通过",
+        "预发环境按角色走查核心路径",
+        "演练配置开关即时回退"
       ],
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "灰度注入示例：{\"functionKey\":\"portal_asset_decode_check_gray\",\"isGray\":true}"
-        ]
-      }
+      "layout": { "order": 1, "span": 12 },
+      "detail": { "paragraphs": ["所有验证均在独立测试账号下执行。"] }
     },
     {
       "id": "a-limit",
@@ -318,51 +219,20 @@
       "tone": "amber",
       "badge": "限制",
       "title": "已知限制",
-      "summary": "本轮不覆盖的边界需显式写出。",
+      "summary": "本轮未覆盖边界需显式记录。",
       "bullets": [
-        "不验证跨 worker 持久 TTL",
-        "不验证独立域名 iframe",
-        "不做全站压力"
+        "未执行跨地域双活切换",
+        "未执行全链路极限压测",
+        "移动端仅做基础响应式冒烟"
       ],
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "限制项升级为缺陷需另开问题单。"
-        ]
-      }
+      "layout": { "order": 2, "span": 12 },
+      "detail": { "paragraphs": ["限制项若后续转为必测门禁，需补齐对应环境。"] }
     }
   ],
   "edges": [
-    {
-      "id": "ae1",
-      "from": "a-pass",
-      "to": "a-sum",
-      "label": "支撑通过",
-      "kind": "support"
-    },
-    {
-      "id": "ae2",
-      "from": "a-fail",
-      "to": "a-sum",
-      "label": "条件项",
-      "kind": "relate"
-    },
-    {
-      "id": "ae3",
-      "from": "a-block",
-      "to": "a-limit",
-      "label": "记入限制",
-      "kind": "relate"
-    },
-    {
-      "id": "ae4",
-      "from": "a-matrix",
-      "to": "a-sum",
-      "label": "明细汇总",
-      "kind": "verify"
-    }
+    { "id": "ae1", "from": "a-pass", "to": "a-sum", "label": "支撑通过", "kind": "support" },
+    { "id": "ae2", "from": "a-fail", "to": "a-sum", "label": "条件项", "kind": "relate" },
+    { "id": "ae3", "from": "a-block", "to": "a-limit", "label": "记入限制", "kind": "relate" },
+    { "id": "ae4", "from": "a-matrix", "to": "a-sum", "label": "明细汇总", "kind": "verify" }
   ]
 }

@@ -1,22 +1,22 @@
 {
   "meta": {
     "id": "canvas-brief-comparison",
-    "title": "静态资源校验方案对比与决策",
-    "subtitle": "全量拦截 vs 消息开关 vs 最简旁路",
+    "title": "服务端缓存层方案对比与决策",
+    "subtitle": "进程内 LRU vs 独立 Redis vs 两级混合缓存",
     "eyebrow": "CANVAS BRIEF / COMPARISON",
-    "generatedAt": "2026-12-21",
+    "generatedAt": "2026-01-15",
     "tags": [
       "方案对比",
-      "Service Worker",
-      "决策"
+      "缓存架构",
+      "技术决策"
     ],
     "defaultView": "auto",
     "showEdges": false
   },
   "summary": {
-    "headline": "推荐采用「最简旁路注册」作为现行方案。",
-    "lead": "在风险面、复杂度与停用语义三维对比后，放弃全量 respondWith 与消息协议方案，保留可灰度、旁路只读、默认不注册的路径。",
-    "oneLiner": "用 registration 当灰度闸门，换取更低竞态面；接受注销延迟停用。",
+    "headline": "推荐采用「独立 Redis + 短 TTL」作为当前阶段默认方案。",
+    "lead": "在一致性、运维成本与水平扩展能力三维对比后，优先满足多实例共享与清晰失效语义；待单 key 热点 QPS 超过阈值时再按需叠加局部进程内 L1 缓存。",
+    "oneLiner": "先用共享 Redis 消除多实例漂移，避免过早引入两级缓存失效复杂度。",
     "principles": [
       "决策可追溯",
       "表格说差异，卡片说取舍",
@@ -65,7 +65,7 @@
     {
       "id": "c-path",
       "title": "04 推荐落地路径",
-      "subtitle": "灰度 → 观测 → 扩面",
+      "subtitle": "旁路验证 → 灰度切换 → 监控扩面",
       "row": 3,
       "col": 2,
       "span": 6,
@@ -81,20 +81,15 @@
       "kind": "summary",
       "tone": "green",
       "badge": "推荐",
-      "title": "现行：最简旁路注册",
-      "summary": "严格命中只 register；worker 运行即检查；从不 respondWith。",
+      "title": "现行：独立 Redis + 短 TTL",
+      "summary": "多实例状态一致、主动失效路径单一，满足当前读多写少场景。",
       "bullets": [
-        "风险最低：加载路径不变",
-        "复杂度最低：无消息协议"
+        "一致性模型简单，故障排查直观",
+        "保留后续按热点 key 叠加 L1 的扩展口"
       ],
-      "layout": {
-        "order": 1,
-        "span": 8
-      },
+      "layout": { "order": 1, "span": 8 },
       "detail": {
-        "paragraphs": [
-          "决策日期以评审记录为准；本简报只沉淀对比结论。"
-        ]
+        "paragraphs": ["决策日期以评审记录为准；本简报沉淀核心对比维度与结论。"]
       }
     },
     {
@@ -103,101 +98,54 @@
       "kind": "metrics",
       "tone": "neutral",
       "badge": "对比维度",
-      "title": "评分摘要（示意）",
-      "summary": "示意性评分，便于评审对齐，不替代正式打分表。",
+      "title": "评估摘要（示意）",
+      "summary": "相对评估，便于评审快速对齐。",
       "metrics": [
-        {
-          "label": "风险可控",
-          "value": "高"
-        },
-        {
-          "label": "实现成本",
-          "value": "低"
-        },
-        {
-          "label": "可灰度",
-          "value": "是"
-        },
-        {
-          "label": "可回滚",
-          "value": "快"
-        }
+        { "label": "一致性", "value": "高" },
+        { "label": "实现成本", "value": "低" },
+        { "label": "水平扩展", "value": "好" },
+        { "label": "可回滚", "value": "快" }
       ],
-      "layout": {
-        "order": 2,
-        "span": 4
-      },
+      "layout": { "order": 2, "span": 4 },
       "detail": {
-        "paragraphs": [
-          "评分为相对比较，非绝对量化。"
-        ]
+        "paragraphs": ["评分为定性对比，非绝对基准测试值。"]
       }
     },
     {
       "id": "c-a",
       "zone": "c-options",
       "kind": "pain",
-      "tone": "red",
+      "tone": "amber",
       "badge": "方案 A",
-      "title": "全量 respondWith",
-      "summary": "可替换失败响应，但成为全站单点。",
-      "bullets": [
-        "止血难",
-        "不可上线"
-      ],
-      "layout": {
-        "order": 1,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "任何解析/异常 bug 都会放大为门户不可用。"
-        ]
-      }
+      "title": "仅进程内 LRU",
+      "summary": "零网络开销，但多实例间数据漂移且重启冷启动明显。",
+      "bullets": ["无法广播即时失效", "内存占用随实例数线性翻倍"],
+      "layout": { "order": 1, "span": 4 },
+      "detail": { "paragraphs": ["更适合几乎不变的静态字典或单实例工具服务。"] }
     },
     {
       "id": "c-b",
       "zone": "c-options",
-      "kind": "pain",
-      "tone": "amber",
+      "kind": "decision",
+      "tone": "green",
       "badge": "方案 B",
-      "title": "消息协议 + 内存开关",
-      "summary": "可远程 ENABLE/DISABLE，但引入竞态与跨页签覆盖。",
-      "bullets": [
-        "iframe clientId 易打空",
-        "恢复握手复杂"
-      ],
-      "layout": {
-        "order": 2,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "历史演进已验证其问题，最终被最简方案替代。"
-        ]
-      }
+      "title": "独立 Redis + 短 TTL",
+      "summary": "共享缓存视图、支持显式删 key 与统一命中率监控。",
+      "bullets": ["失效逻辑单一", "支持失败降级回源数据库"],
+      "layout": { "order": 2, "span": 4 },
+      "detail": { "paragraphs": ["当前阶段性价比最高的选择。"] }
     },
     {
       "id": "c-c",
       "zone": "c-options",
-      "kind": "decision",
-      "tone": "green",
+      "kind": "pain",
+      "tone": "red",
       "badge": "方案 C",
-      "title": "最简旁路注册",
-      "summary": "registration 即闸门；旁路只读；延迟停用可接受。",
-      "bullets": [
-        "无消息协议",
-        "白名单有界"
-      ],
-      "layout": {
-        "order": 3,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "现行推荐。"
-        ]
-      }
+      "title": "两级混合缓存（L1 + L2）",
+      "summary": "极限延迟最低，但引入 Pub/Sub 广播失效与双层一致性复杂度。",
+      "bullets": ["排障成本显著上升", "当前 QPS 尚未触及 Redis 瓶颈"],
+      "layout": { "order": 3, "span": 4 },
+      "detail": { "paragraphs": ["保留为未来热点治理的二期演进方向。"] }
     },
     {
       "id": "c-matrix",
@@ -206,50 +154,18 @@
       "tone": "neutral",
       "badge": "矩阵",
       "title": "维度对比表",
-      "summary": "风险 / 复杂度 / 停用 / 结论。",
+      "summary": "一致性 / 延迟 / 复杂度 / 结论。",
       "table": {
-        "columns": [
-          "维度",
-          "全量拦截",
-          "消息开关",
-          "最简旁路"
-        ],
+        "columns": ["维度", "进程内 LRU", "独立 Redis", "两级混合缓存"],
         "rows": [
-          [
-            "风险面",
-            "全站单点",
-            "消息竞态",
-            "仅后台多读少读"
-          ],
-          [
-            "复杂度",
-            "高",
-            "中高",
-            "低"
-          ],
-          [
-            "停用",
-            "需卸拦截层",
-            "可 DISABLE 仍竞态",
-            "延迟停用（接受）"
-          ],
-          [
-            "结论",
-            "放弃",
-            "替代中",
-            "推荐"
-          ]
+          ["多实例一致性", "弱（各节点漂移）", "强（单点视图）", "最终一致（依赖广播）"],
+          ["读取延迟", "微秒级", "亚毫秒~1ms", "微秒~1ms"],
+          ["复杂度", "低", "中低", "高"],
+          ["结论", "仅限静态配置", "推荐落地", "二期备选"]
         ]
       },
-      "layout": {
-        "order": 4,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "表格单元格保持短语，细节在各方案卡片 detail。"
-        ]
-      }
+      "layout": { "order": 4, "span": 12 },
+      "detail": { "paragraphs": ["表格保持短语对齐，细节在对应方案卡片查看。"] }
     },
     {
       "id": "c-pre",
@@ -258,21 +174,10 @@
       "tone": "amber",
       "badge": "前提",
       "title": "适用前提",
-      "summary": "只在可灰度、故障面明确为 iframe 静态资源时启用。",
-      "bullets": [
-        "浏览器支持 SW",
-        "可配置灰度键",
-        "有白名单维护流程"
-      ],
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "独立域名 iframe 本就不受门户 SW 控制。"
-        ]
-      }
+      "summary": "适用于读多写少、允许毫秒级网络往返的共享状态。",
+      "bullets": ["Redis 集群已具备高可用部署", "调用侧已封装超时与回源降级", "Key 命名与 TTL 规范统一"],
+      "layout": { "order": 1, "span": 12 },
+      "detail": { "paragraphs": ["写入极高频且强事务敏感的数据不建议进入缓存层。"] }
     },
     {
       "id": "c-risk",
@@ -281,20 +186,10 @@
       "tone": "red",
       "badge": "边界",
       "title": "风险边界",
-      "summary": "不承诺立即停用；不修复当次失败请求。",
-      "bullets": [
-        "只帮后续请求绕过坏缓存",
-        "TTL 不跨 worker 重启保证"
-      ],
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "需要立即停用时，应完整刷新/关闭旧页并摘灰度键。"
-        ]
-      }
+      "summary": "需防范缓存击穿与大 Key 阻塞，不把缓存当唯一持久化存储。",
+      "bullets": ["热点 Key 加互斥回源或随机 TTL 抖动", "单 Value 控制在 64KB 以内"],
+      "layout": { "order": 2, "span": 12 },
+      "detail": { "paragraphs": ["缓存异常时自动降级直查数据库，配合限流防雪崩。"] }
     },
     {
       "id": "c-p1",
@@ -302,21 +197,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "1",
-      "title": "小流量灰度",
-      "summary": "先对内部账号打开灰度键。",
-      "bullets": [
-        "观察错误率",
-        "确认无加载回归"
-      ],
-      "layout": {
-        "order": 1,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "灰度键：portal_asset_decode_check_gray"
-        ]
-      }
+      "title": "旁路观测",
+      "summary": "先在非核心读接口开启缓存并统计命中率与耗时。",
+      "bullets": ["验证序列化开销", "核对降级开关"],
+      "layout": { "order": 1, "span": "auto" },
+      "detail": { "paragraphs": ["确认无异常后进入灰度阶段。"] }
     },
     {
       "id": "c-p2",
@@ -324,21 +209,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "2",
-      "title": "扩大观测",
-      "summary": "核对白名单命中与 reload 次数。",
-      "bullets": [
-        "并发/pending 边界",
-        "TTL 惰性"
-      ],
-      "layout": {
-        "order": 2,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "结合 worker 单测与冒烟台。"
-        ]
-      }
+      "title": "灰度切流",
+      "summary": "按 10% → 50% 逐步扩大读流量，核对数据一致性。",
+      "bullets": ["监控回源 QPS 下降", "校验写入后删 Key 延迟"],
+      "layout": { "order": 2, "span": "auto" },
+      "detail": { "paragraphs": ["任一指标异常可秒级切回直读数据库。"] }
     },
     {
       "id": "c-p3",
@@ -346,51 +221,17 @@
       "kind": "step",
       "tone": "green",
       "badge": "3",
-      "title": "逐步扩面",
-      "summary": "按业务风险分层扩大灰度。",
-      "bullets": [
-        "可随时摘键回滚",
-        "保留讲解与单测"
-      ],
-      "layout": {
-        "order": 3,
-        "span": "auto"
-      },
-      "detail": {
-        "paragraphs": [
-          "扩面节奏由业务负责人确认。"
-        ]
-      }
+      "title": "全量与沉淀",
+      "summary": "全量开放并补齐热点 Key 监控告警。",
+      "bullets": ["沉淀 Key 规范文档", "保留二期 L1 评估指标"],
+      "layout": { "order": 3, "span": "auto" },
+      "detail": { "paragraphs": ["按月复盘命中率与内存使用趋势。"] }
     }
   ],
   "edges": [
-    {
-      "id": "e1",
-      "from": "c-c",
-      "to": "c-sum",
-      "label": "推荐来源",
-      "kind": "support"
-    },
-    {
-      "id": "e2",
-      "from": "c-matrix",
-      "to": "c-sum",
-      "label": "对比依据",
-      "kind": "support"
-    },
-    {
-      "id": "e3",
-      "from": "c-p1",
-      "to": "c-p2",
-      "label": "下一步",
-      "kind": "flow"
-    },
-    {
-      "id": "e4",
-      "from": "c-p2",
-      "to": "c-p3",
-      "label": "扩面",
-      "kind": "flow"
-    }
+    { "id": "e1", "from": "c-b", "to": "c-sum", "label": "推荐来源", "kind": "support" },
+    { "id": "e2", "from": "c-matrix", "to": "c-sum", "label": "对比依据", "kind": "support" },
+    { "id": "e3", "from": "c-p1", "to": "c-p2", "label": "下一步", "kind": "flow" },
+    { "id": "e4", "from": "c-p2", "to": "c-p3", "label": "扩面", "kind": "flow" }
   ]
 }
