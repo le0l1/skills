@@ -1,40 +1,39 @@
 {
   "meta": {
     "id": "canvas-brief-triage",
-    "title": "API 网关 P99 延迟突增排障复盘",
-    "subtitle": "连接池耗尽与慢查询叠加 · 证据分级与止血",
-    "eyebrow": "CANVAS BRIEF / TRIAGE",
+    "title": "移动端注册转化率骤降复盘",
+    "subtitle": "验证码页键盘遮挡与错误提示不清 · 证据分级与改进",
+    "eyebrow": "CANVAS BRIEF / RETROSPECTIVE & TRIAGE",
     "generatedAt": "2026-01-15",
     "version": "1.0.0",
     "tags": [
-      "排障",
-      "延迟突增",
-      "连接池",
-      "复盘"
+      "复盘",
+      "转化诊断",
+      "移动端体验"
     ],
     "defaultView": "auto",
     "showEdges": false
   },
   "summary": {
-    "headline": "缺失复合索引导致批量查询退化为全表扫描，耗尽数据库连接池并引发网关 P99 飙升。",
-    "lead": "峰值流量触发了新上线的按状态+时间范围过滤接口，单次查询耗时从 12ms 涨至 1.8s，占满业务库连接池并拖慢同库其他读接口。先降级该查询路由止血，再在线补建索引恢复。",
-    "oneLiner": "根因：新接口缺少 (status, created_at) 复合索引；排除：网络抖动与上游限流。",
+    "headline": "小屏机型软键盘弹起后遮挡「下一步」按钮，叠加验证码过期提示模糊，导致移动端注册转化下滑 14%。",
+    "lead": "改版上线后次日监控发现 iOS 小屏与部分安卓机型在「输入验证码」一步流失激增。结合录屏回放与埋点漏斗锁定交互遮挡问题，先调整布局置顶按钮止血，再补齐小屏走查基线。",
+    "oneLiner": "根因：验证码页小屏按钮被软键盘遮挡（已验证）；排除：短信通道送达异常。",
     "principles": [
       "证据分级：已验证 / 推断 / 未验证",
-      "先止血恢复核心面，再根治",
+      "先快速修复主路径，再补齐流程防复发",
       "默认不画连线，靠分区与关联高亮"
     ]
   },
   "archetype": {
     "id": "triage",
-    "label": "线上排障与复盘",
+    "label": "问题复盘与根因诊断",
     "layout": "multi-zone"
   },
   "zones": [
     {
       "id": "z-conclusion",
       "title": "01 结论与证据等级",
-      "subtitle": "判断结论 · 关键指标 · 影响面",
+      "subtitle": "核心结论 · 关键数据 · 影响面",
       "row": 1,
       "col": 1,
       "span": 6,
@@ -55,8 +54,8 @@
     },
     {
       "id": "z-timeline",
-      "title": "02 触发与时间线",
-      "subtitle": "从告警到止血恢复的关键节点",
+      "title": "02 排查时间线",
+      "subtitle": "从数据波动到定位修复的关键节点",
       "row": 2,
       "col": 1,
       "span": 12,
@@ -66,8 +65,8 @@
     },
     {
       "id": "z-fix",
-      "title": "04 代码落点与止血",
-      "subtitle": "改哪里 · 怎么验证 · 示意",
+      "title": "04 改进落点与防复发",
+      "subtitle": "改哪里 · 怎么防 · 示意",
       "row": 3,
       "col": 1,
       "span": 12,
@@ -83,21 +82,21 @@
       "kind": "summary",
       "tone": "green",
       "badge": "结论",
-      "title": "慢查询打满连接池（已验证）",
-      "summary": "EXPLAIN 证实新接口触发全表扫描，连接池等待队列占满后拖垮同实例读请求。",
+      "title": "软键盘遮挡主按钮（已验证）",
+      "summary": "验证码页采用固定底部吸底按钮，在高度 ≤ 667px 屏幕弹起键盘后被完全遮挡，用户无法提交。",
       "bullets": [
-        "证据等级：已验证（慢日志 + EXPLAIN + 连接池监控）",
-        "止血后 P99 在 2 分钟内回落至基线"
+        "证据等级：已验证（埋点漏斗 + 真机录屏复现）",
+        "改为紧跟输入框 + 自动提交后转化恢复基线"
       ],
       "layout": { "order": 1, "span": 12 },
       "detail": {
         "kicker": "CONCLUSION",
         "paragraphs": [
-          "慢查询日志显示同一模板 SQL 占故障时段总耗时的 84%。",
-          "在线创建复合索引并恢复路由后，单次查询降至 9ms，连接池使用率回落至 18%。"
+          "抽样 20 条流失会话录屏，有 15 条在输完 6 位验证码后停顿 5~12 秒未点击任何按钮即退出。",
+          "修复上线 24 小时后，小屏转化率从 51% 回升至 66%。"
         ],
         "kv": [
-          { "label": "影响面", "value": "共享同一读库的订单与列表查询接口" },
+          { "label": "影响面", "value": "视口高度 ≤ 667px 的移动端新注册用户" },
           { "label": "证据等级", "value": "已验证" }
         ]
       }
@@ -107,19 +106,17 @@
       "zone": "z-conclusion",
       "kind": "metrics",
       "tone": "neutral",
-      "badge": "指标",
-      "title": "故障窗口关键数字",
-      "summary": "对齐故障烈度与恢复速度。",
+      "badge": "数据",
+      "title": "波动窗口核心指标",
+      "summary": "对齐影响规模与恢复效果。",
       "metrics": [
-        { "label": "P99 峰值", "value": "2.4s" },
-        { "label": "影响时长", "value": "14m" },
-        { "label": "连接池峰值", "value": "100%" },
-        { "label": "索引后耗时", "value": "9ms" }
+        { "label": "转化降幅", "value": "-14%" },
+        { "label": "影响时长", "value": "18h" },
+        { "label": "录屏复现", "value": "15/20" },
+        { "label": "修复后恢复", "value": "66%" }
       ],
       "layout": { "order": 2, "span": 12 },
-      "detail": {
-        "paragraphs": ["指标来自统一监控面板与慢查询采样统计。"]
-      }
+      "detail": { "paragraphs": ["数据口径为移动端 H5 注册漏斗全量统计。"] }
     },
     {
       "id": "t-root",
@@ -127,18 +124,14 @@
       "kind": "decision",
       "tone": "red",
       "badge": "根因",
-      "title": "缺失复合索引（已验证）",
-      "summary": "查询条件同时过滤 status 与 created_at 范围，仅命中单列索引导致大量回表与扫描。",
+      "title": "视口适配遗漏 + 未自动提交（已验证）",
+      "summary": "视觉改版增加顶部品牌插画高度，把主按钮挤出小屏键盘上方可视区。",
       "bullets": [
-        "扫描行数约 120 万行/次",
-        "并发升高后迅速耗尽 50 个连接"
+        "设计走查仅覆盖了 390×844 大屏机型",
+        "输满 6 位验证码后未自动触发校验"
       ],
       "layout": { "order": 1, "span": 12 },
-      "detail": {
-        "paragraphs": [
-          "测试环境表数据量不足 5000 行，未能暴露全表扫描问题。"
-        ]
-      }
+      "detail": { "paragraphs": ["大屏下插画与按钮同屏可见，未能暴露小屏键盘弹起后的裁切问题。"] }
     },
     {
       "id": "t-exclude",
@@ -147,20 +140,20 @@
       "tone": "amber",
       "badge": "排除项",
       "title": "已排除与未验证",
-      "summary": "诚实区分证据边界，避免过度归因。",
+      "summary": "明确已证伪项与待观察项。",
       "bullets": [
-        "已排除：网关节点 CPU/内存瓶颈",
-        "已排除：第三方上游限流",
-        "未验证：只读副本延迟在极端写入峰值下的叠加效应"
+        "已排除：短信送达率与延迟异常（监控稳定 99.4%）",
+        "已排除：渠道投放人群结构突变",
+        "未验证：部分安卓第三方输入法悬浮工具栏的额外遮挡"
       ],
       "layout": { "order": 2, "span": 12 },
       "detail": {
         "sections": [
           {
-            "heading": "后续补齐项",
+            "heading": "待补齐检查",
             "items": [
-              "CI 增加迁移脚本的索引与 EXPLAIN 静态检查",
-              "为慢接口配置独立超时与查询限流"
+              "设计走查清单新增 375×667 小屏 + 软键盘弹起态",
+              "注册页增加验证码填满自动提交与明确倒计时提示"
             ]
           }
         ]
@@ -172,11 +165,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "T1",
-      "title": "延迟告警触发",
-      "summary": "10:12 网关 P99 突破 1.5s 阈值，错误率开始抬升。",
-      "bullets": ["集中于读接口", "写接口基本稳定"],
+      "title": "日报发现波动",
+      "summary": "次日 09:30 注册漏斗显示「验证码→完成」转化骤降 14%。",
+      "bullets": ["仅移动端下降", "桌面端平稳"],
       "layout": { "order": 1, "span": "auto" },
-      "detail": { "paragraphs": ["值班人员通过 Trace 聚合定位到数据库等待耗时占比最高。"] }
+      "detail": { "paragraphs": ["首先按端与操作系统下钻，锁定小屏机型跌幅最大。"] }
     },
     {
       "id": "t-step2",
@@ -184,11 +177,11 @@
       "kind": "step",
       "tone": "blue",
       "badge": "T2",
-      "title": "定位慢查询模板",
-      "summary": "10:17 慢日志锁定新增列表查询 SQL，连接池使用率 100%。",
-      "bullets": ["单 SQL 占比 84%", "EXPLAIN 为全表扫描"],
+      "title": "排除通道与接口",
+      "summary": "10:10 核对短信送达率与校验接口耗时，均在正常区间。",
+      "bullets": ["送达率 99.4%", "接口无报错峰值"],
       "layout": { "order": 2, "span": "auto" },
-      "detail": { "paragraphs": ["确认该查询由当天上午发布的过滤能力引入。"] }
+      "detail": { "paragraphs": ["排除后端故障，转向前端交互与录屏排查。"] }
     },
     {
       "id": "t-step3",
@@ -196,11 +189,11 @@
       "kind": "step",
       "tone": "amber",
       "badge": "T3",
-      "title": "开关降级止血",
-      "summary": "10:21 关闭该高级筛选入口并释放积压连接，核心接口恢复。",
-      "bullets": ["P99 2 分钟回落", "零数据不一致"],
+      "title": "真机复现遮挡",
+      "summary": "11:00 录屏与 375px 真机一致复现：键盘遮挡提交按钮。",
+      "bullets": ["15/20 录屏卡在同一步", "收起键盘才可见按钮"],
       "layout": { "order": 3, "span": "auto" },
-      "detail": { "paragraphs": ["降级期间用户仍可使用默认列表视图。"] }
+      "detail": { "paragraphs": ["确认改版新增插画压缩了首屏可用高度。"] }
     },
     {
       "id": "t-step4",
@@ -208,26 +201,25 @@
       "kind": "step",
       "tone": "green",
       "badge": "T4",
-      "title": "在线加索引恢复",
-      "summary": "10:26 无锁创建复合索引并验证执行计划，随后恢复入口。",
-      "bullets": ["单次耗时降至 9ms", "持续观察无复发"],
+      "title": "热修上线恢复",
+      "summary": "15:20 发布热修：键盘弹起收起插画 + 6 位自动提交，指标回正。",
+      "bullets": ["小屏转化回升至 66%", "零回归反馈"],
       "layout": { "order": 4, "span": "auto" },
-      "detail": { "paragraphs": ["使用 CONCURRENTLY 在线建索引，避免阻塞读写。"] }
+      "detail": { "paragraphs": ["持续观察 48 小时稳定。"] }
     },
     {
       "id": "t-code",
       "zone": "z-fix",
       "kind": "code",
       "tone": "blue",
-      "badge": "落点",
-      "title": "补建复合索引 SQL",
-      "summary": "按等值列在前、范围列在后建立无锁索引。",
-      "code": "CREATE INDEX CONCURRENTLY idx_orders_status_created\nON orders (status, created_at DESC);",
-      "bullets": ["migrations/0042_add_orders_index.sql", "src/repositories/order-repo.ts"],
+      "badge": "交互规则",
+      "title": "表单布局与自动提交规范",
+      "summary": "输入态优先保障输入框与主按钮同屏可见。",
+      "code": "1. 视口高度 < 700px 时隐藏顶部装饰插画\n2. 主按钮紧跟输入框下方 16px，不再固定吸底\n3. 输满 6 位数字自动触发校验，减少一次点击",
+      "bullets": ["同步更新移动端表单设计规范", "纳入设计走查必检项"],
       "layout": { "order": 1, "span": 4 },
       "detail": {
-        "paragraphs": ["同步在仓储层限制单次最大分页窗口为 90 天。"],
-        "files": ["migrations/0042_add_orders_index.sql", "src/repositories/order-repo.ts"]
+        "paragraphs": ["适用于所有移动端登录、注册与验证类表单。"]
       }
     },
     {
@@ -236,11 +228,11 @@
       "kind": "decision",
       "tone": "green",
       "badge": "防复发",
-      "title": "索引门禁 + 查询预算",
-      "summary": "为列表查询设置 500ms 语句超时与最大时间跨度，上线前校验执行计划。",
-      "bullets": ["避免单条慢 SQL 拖垮公共池", "大表变更前强制 EXPLAIN 评审"],
+      "title": "补齐小屏 + 键盘态走查",
+      "summary": "将 375×667 真机键盘弹起态加入设计评审与发布验收清单。",
+      "bullets": ["改版涉及核心漏斗必做分机型验收", "埋点补齐「按钮曝光」事件"],
       "layout": { "order": 2, "span": 4 },
-      "detail": { "paragraphs": ["长期可拆分高开销报表查询至独立只读实例。"] }
+      "detail": { "paragraphs": ["让按钮是否被遮挡可被数据直接观测。"] }
     },
     {
       "id": "t-shot",
@@ -248,7 +240,7 @@
       "kind": "image",
       "tone": "neutral",
       "badge": "示意",
-      "title": "恢复确认标记（示意）",
+      "title": "验收通过标记（示意）",
       "summary": "本地 SVG 内嵌示例，演示 image 卡片。",
       "image": {
         "src": "assets/mark.svg",
@@ -256,13 +248,13 @@
         "alt": "ok mark"
       },
       "layout": { "order": 3, "span": 4 },
-      "detail": { "paragraphs": ["真实排障可替换为脱敏监控截图。"] }
+      "detail": { "paragraphs": ["真实复盘可替换为脱敏录屏截图或漏斗图。"] }
     }
   ],
   "relations": [
-    { "id": "r1", "from": "t-step1", "to": "t-conclusion", "label": "触发结论", "kind": "support" },
+    { "id": "r1", "from": "t-step1", "to": "t-conclusion", "label": "触发排查", "kind": "support" },
     { "id": "r2", "from": "t-root", "to": "t-conclusion", "label": "根因支撑", "kind": "support" },
-    { "id": "r3", "from": "t-fix", "to": "t-step4", "label": "防复发动作", "kind": "relate" },
-    { "id": "r4", "from": "t-code", "to": "t-fix", "label": "实现落点", "kind": "verify" }
+    { "id": "r3", "from": "t-fix", "to": "t-step4", "label": "长效改进", "kind": "relate" },
+    { "id": "r4", "from": "t-code", "to": "t-fix", "label": "规范沉淀", "kind": "verify" }
   ]
 }

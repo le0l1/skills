@@ -276,14 +276,11 @@ function inlineImages(spec, baseDir) {
 
 function extractSpecFromHtml(html) {
   const text = String(html || '');
-  let body = null;
   const byId = text.match(/<script\s+id=["']report-spec-script["'][^>]*>([\s\S]*?)<\/script>/i);
-  if (byId) {
-    body = byId[1];
-  } else {
-    body = text;
-  }
-  const match = body.match(/window\.REPORT_SPEC\s*=\s*(\{[\s\S]*?\})\s*;/);
+  const body = byId ? byId[1] : text;
+  const match = byId
+    ? body.match(/window\.REPORT_SPEC\s*=\s*(\{[\s\S]*\})\s*;/)
+    : body.match(/window\.REPORT_SPEC\s*=\s*(\{[\s\S]*?\})\s*;/);
   if (!match) {
     throw new Error('未在 HTML 中找到内嵌的 window.REPORT_SPEC 数据');
   }
@@ -1955,7 +1952,7 @@ function getClientJs() {
     }
 
     if (node.kind === 'code' && node.code) {
-      html += '<h4>代码</h4><div class="drawer-code-wrap">';
+      html += '<h4>片段</h4><div class="drawer-code-wrap">';
       html += '<pre class="drawer-code" id="code-' + esc(nodeId) + '-main">' + esc(node.code) + '</pre>';
       html += '<button type="button" class="copy-btn" data-copy="code-' + esc(nodeId) + '-main">复制</button></div>';
     }
@@ -1968,7 +1965,7 @@ function getClientJs() {
     }
 
     if (detail.codeBlocks && detail.codeBlocks.length) {
-      html += '<h4>代码 / 路径</h4>';
+      html += '<h4>详细片段 / 链接</h4>';
       detail.codeBlocks.forEach(function (block, idx) {
         var codeId = 'code-' + nodeId + '-' + idx;
         html += '<div class="drawer-code-wrap">';
@@ -1986,7 +1983,7 @@ function getClientJs() {
     }
 
     if (detail.files && detail.files.length) {
-      html += '<h4>关联文件</h4><ul class="file-list">';
+      html += '<h4>关联资料 / 文件</h4><ul class="file-list">';
       detail.files.forEach(function (f) { html += '<li>' + esc(f) + '</li>'; });
       html += '</ul>';
     }

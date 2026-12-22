@@ -1,42 +1,41 @@
 {
   "meta": {
     "id": "canvas-brief-proposal",
-    "title": "异步任务队列与幂等重试 · 技术方案画布简报",
-    "subtitle": "轻量事件投递与有界退避重试 · 分层解耦方案",
-    "eyebrow": "CANVAS BRIEF / ARCHITECTURE PROPOSAL",
-    "branch": "feat/async-job-queue",
+    "title": "新用户首次上手引导改版方案",
+    "subtitle": "从 6 步长问卷改为「边用边学」的 3 步轻引导",
+    "eyebrow": "CANVAS BRIEF / PRODUCT & UX PROPOSAL",
     "generatedAt": "2026-01-15",
     "version": "1.0.0",
     "tags": [
-      "架构方案",
-      "异步队列",
-      "幂等重试",
-      "可观测"
+      "产品方案",
+      "用户体验",
+      "新手引导",
+      "改版"
     ],
     "defaultView": "auto",
     "showEdges": false,
     "archetypeHint": "proposal"
   },
   "summary": {
-    "headline": "把耗时副作用从同步请求链路拆出，用有界幂等队列兜底。",
-    "lead": "主流程仅在本地事务内写入一条待投递记录并快速返回；后台 Worker 按指数退避异步消费，通过业务幂等键防止重复执行，超过重试上限后转入死信队列人工介入，避免外部依赖抖动拖垮核心接口。",
-    "oneLiner": "事务内写 Outbox + 异步 Worker 消费 + 幂等键去重 + 死信兜底，主接口 P99 与下游抖动彻底解耦。",
+    "headline": "去掉前置强弹窗问卷，让新用户在 90 秒内完成第一个真实成果。",
+    "lead": "旧版注册后连续弹出 6 页配置问卷，导致 42% 用户在进入工作台前流失。新版改为直接进入带示例数据的真实工作区，通过轻量角色预设与 3 步渐进式任务清单，引导用户在真实操作中完成上手。",
+    "oneLiner": "先看到价值、再按需配置：用模板示例替代空白画布，用可跳过轻清单替代强制弹窗。",
     "principles": [
-      "主请求链路零外部同步阻塞",
-      "消费端天然幂等，允许至少一次投递",
-      "重试次数、并发与队列深度全部有界"
+      "首屏即见真实成果，避免空白页焦虑",
+      "所有引导随时可跳过、可从帮助入口找回",
+      "配置项后置到实际触发场景再询问"
     ]
   },
   "archetype": {
     "id": "proposal",
-    "label": "技术方案与机制讲解",
+    "label": "方案与流程讲解",
     "layout": "multi-zone"
   },
   "zones": [
     {
       "id": "zone-overview",
       "title": "01 背景与核心结论",
-      "subtitle": "痛点 → 方案定位 → 关键指标",
+      "subtitle": "现状痛点 → 方案定位 → 目标指标",
       "row": 1,
       "col": 1,
       "span": 6,
@@ -47,7 +46,7 @@
     {
       "id": "zone-compare",
       "title": "02 方案演进与取舍对比",
-      "subtitle": "同步直调 vs 内存异步 vs Outbox 队列",
+      "subtitle": "强制弹窗 vs 空白工作区 vs 模板轻引导",
       "row": 1,
       "col": 2,
       "span": 6,
@@ -57,8 +56,8 @@
     },
     {
       "id": "zone-flow",
-      "title": "03 投递与重试运行机制",
-      "subtitle": "写入 Outbox → 批量拉取 → 幂等执行 → 退避重试 → 死信归档",
+      "title": "03 新手上手完整体验流",
+      "subtitle": "选场景模板 → 进预置工作区 → 完成首任务 → 渐进解锁 → 收起归档",
       "row": 2,
       "col": 1,
       "span": 12,
@@ -68,8 +67,8 @@
     },
     {
       "id": "zone-guard",
-      "title": "04 安全边界、改动范围与验证",
-      "subtitle": "风险收敛 · 变更清单 · 单测覆盖",
+      "title": "04 体验边界、交付物与验证计划",
+      "subtitle": "防打扰原则 · 设计与文案交付 · 实验验证",
       "row": 3,
       "col": 1,
       "span": 12,
@@ -84,34 +83,23 @@
       "zone": "zone-overview",
       "kind": "summary",
       "tone": "green",
-      "badge": "核心结论",
-      "title": "Outbox 事务写 + 有界退避 Worker + 死信兜底",
-      "summary": "主请求只落库不等待下游；后台 Worker 轮询/唤醒消费，失败按指数退避最多重试 5 次，超限进死信表。",
+      "badge": "核心方案",
+      "title": "1 步选场景 + 预置示例工作区 + 3 步可跳过清单",
+      "summary": "注册后仅询问 1 个使用场景，直接进入带可编辑示例的工作区，右下角悬浮轻量任务清单。",
       "bullets": [
-        "主链路响应不依赖外部 Webhook/通知耗时",
-        "幂等键锁定，重放与并发抢占不产生脏数据"
+        "首屏抵达时间从 45 秒压缩到 10 秒内",
+        "所有引导步骤不阻断主界面操作"
       ],
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
+      "layout": { "order": 1, "span": 12 },
       "detail": {
-        "kicker": "SUMMARY · 一句话",
+        "kicker": "PROPOSAL SUMMARY",
         "paragraphs": [
-          "原先在主接口内直接同步调用通知、审计和第三方 Webhook，一旦下游响应变慢，连接池被占满并引发级联超时。",
-          "新方案采用 Transactional Outbox 模式：业务数据与待发任务在同一数据库事务内落盘，Worker 异步拉取执行并更新状态。"
-        ],
-        "codeBlocks": [
-          {
-            "label": "主流程事务内写入",
-            "lang": "ts",
-            "code": "await db.transaction(async (tx) => {\n  await tx.orders.insert(order);\n  await tx.outbox.insert({ idempotencyKey: order.id, payload });\n});"
-          }
+          "通过 12 位新用户访谈发现，多数人注册后只想先看清「这个工具能帮我做什么」，而不是先填团队规模、行业和邀请同事。",
+          "因此把非必需信息采集后置到首次协作/导出时再自然触发。"
         ],
         "files": [
-          "src/jobs/outbox-repository.ts",
-          "src/jobs/job-worker.ts",
-          "src/services/order-service.ts"
+          "design/onboarding-v2-flow.fig",
+          "docs/onboarding-copy-deck.md"
         ]
       }
     },
@@ -120,342 +108,224 @@
       "zone": "zone-overview",
       "kind": "metrics",
       "tone": "neutral",
-      "badge": "关键指标",
-      "title": "边界参数一览",
-      "summary": "四个上限约束后台消费对数据库与下游的压力。",
+      "badge": "目标指标",
+      "title": "预期改善目标",
+      "summary": "以「完成首个真实操作」作为核心北极星指标。",
       "metrics": [
-        {
-          "label": "最大重试次数",
-          "value": "5",
-          "hint": "指数退避"
-        },
-        {
-          "label": "Worker 并发",
-          "value": "8",
-          "hint": "单实例上限"
-        },
-        {
-          "label": "批处理大小",
-          "value": "50",
-          "hint": "FOR UPDATE SKIP LOCKED"
-        },
-        {
-          "label": "租约超时",
-          "value": "60s",
-          "hint": "崩溃自动回收"
-        }
+        { "label": "首屏流失率", "value": "-18%" },
+        { "label": "首任务完成", "value": "90s" },
+        { "label": "前置步骤", "value": "6→1" },
+        { "label": "次日留存", "value": "+8%" }
       ],
-      "layout": {
-        "order": 2,
-        "span": 12
-      },
+      "layout": { "order": 2, "span": 12 },
       "detail": {
-        "kicker": "METRICS",
-        "paragraphs": [
-          "所有队列参数均通过配置注入，可在不发版的情况下按负载调低并发或暂停消费。"
-        ],
-        "kv": [
-          { "label": "退避序列", "value": "5s → 15s → 60s → 300s → 900s" },
-          { "label": "死信保留", "value": "30 天，支持按批重放" }
-        ]
+        "paragraphs": ["目标值基于历史漏斗与竞品基准估算，上线后通过 50/50 A/B 实验验证。"]
       }
     },
     {
-      "id": "n-pain-latency",
+      "id": "n-pain-drop",
       "zone": "zone-overview",
       "kind": "pain",
       "tone": "red",
-      "badge": "问题 01",
-      "title": "下游抖动拖垮主接口",
-      "summary": "同步调用外部接口超时，占用请求线程并导致主流程失败。",
-      "bullets": [
-        "外部服务超时会直接放大为主接口 504",
-        "用户重试进一步加剧下游雪崩"
-      ],
-      "layout": {
-        "order": 3,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "通知、Webhook 等非核心副作用不应阻塞主事务提交与响应返回。"
-        ]
-      }
+      "badge": "痛点 01",
+      "title": "前置问卷过长导致折损",
+      "summary": "6 页必填表单阻断进入主界面，42% 新用户中途关闭页面。",
+      "bullets": ["问题与当前任务无关", "缺少跳过入口"],
+      "layout": { "order": 3, "span": 4 },
+      "detail": { "paragraphs": ["漏斗数据显示第 3 页「邀请成员」单步流失最高（19%）。"] }
     },
     {
-      "id": "n-pain-loss",
+      "id": "n-pain-blank",
       "zone": "zone-overview",
       "kind": "pain",
       "tone": "amber",
-      "badge": "问题 02",
-      "title": "内存异步容易丢任务",
-      "summary": "直接用进程内异步队列在重启、发版或 OOM 时丢失未完成任务。",
-      "bullets": [
-        "缺少持久化状态与失败重试记录",
-        "故障后无法定位哪些事件未投递"
-      ],
-      "layout": {
-        "order": 4,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "需要与业务数据具备一致持久性的任务表，确保提交成功即必然被调度。"
-        ]
-      }
+      "badge": "痛点 02",
+      "title": "空白画布无从下手",
+      "summary": "跳过引导后面对空列表，新用户不知道第一步该点哪里。",
+      "bullets": ["缺少可模仿的成品样例", "功能入口过多分散注意力"],
+      "layout": { "order": 4, "span": 4 },
+      "detail": { "paragraphs": ["预置一份可直接修改的示例项目能显著降低理解门槛。"] }
     },
     {
-      "id": "n-pain-dup",
+      "id": "n-pain-mask",
       "zone": "zone-overview",
       "kind": "pain",
       "tone": "red",
-      "badge": "问题 03",
-      "title": "重试引发重复副作用",
-      "summary": "网络超时后无法确认对方是否已执行，无幂等键会重复扣款或重发通知。",
-      "bullets": [
-        "多 Worker 并发拉取存在重复领取风险",
-        "消费端必须显式校验幂等键"
-      ],
-      "layout": {
-        "order": 5,
-        "span": 4
-      },
-      "detail": {
-        "paragraphs": [
-          "数据库行锁避免常规重复领取，业务幂等键兜底超时重放场景。"
-        ]
-      }
+      "badge": "痛点 03",
+      "title": "强遮罩气泡反复打断",
+      "summary": "全屏黑罩一步步指着按钮点「下一步」，用户只想狂点关闭。",
+      "bullets": ["看过即忘，未形成操作记忆", "误触外部关闭后找不到入口"],
+      "layout": { "order": 5, "span": 4 },
+      "detail": { "paragraphs": ["改为非阻塞清单卡片，用户可按自己的节奏完成或收起。"] }
     },
     {
       "id": "n-matrix",
       "zone": "zone-compare",
       "kind": "matrix",
       "tone": "amber",
-      "badge": "演进对比",
-      "title": "三种方案取舍矩阵",
-      "summary": "同步直调 / 进程内队列 / Outbox 持久化队列对比。",
+      "badge": "方案对比",
+      "title": "三种引导策略取舍",
+      "summary": "旧版强问卷 / 全屏气泡 / 模板轻引导对照。",
       "table": {
-        "columns": ["维度", "同步直调", "进程内队列", "Outbox 队列"],
+        "columns": ["维度", "旧版 6 步问卷", "全屏遮罩气泡", "模板+轻清单"],
         "rows": [
-          ["主链路延迟", "受下游拖累", "低", "低（仅本地写库）"],
-          ["任务可靠性", "失败即丢", "重启即丢", "事务一致，可重放"],
-          ["运维复杂度", "最低", "低", "中（复用现有 DB）"],
-          ["当前结论", "淘汰", "不适用核心事件", "推荐落地"]
+          ["首屏到达速度", "慢（45s+）", "中", "快（10s 内）"],
+          ["打断感", "强", "强", "极低（非阻塞）"],
+          ["上手理解度", "低", "中", "高（真实样例）"],
+          ["结论", "淘汰", "不采用", "推荐落地"]
         ]
       },
-      "layout": {
-        "order": 1,
-        "span": 12
-      },
-      "detail": {
-        "paragraphs": [
-          "在当前吞吐量下复用主库 Outbox 表即可满足要求，无需立刻引入额外消息中间件集群。"
-        ]
-      }
+      "layout": { "order": 1, "span": 12 },
+      "detail": { "paragraphs": ["模板与轻清单组合兼顾低打扰与高完成率。"] }
     },
     {
-      "id": "n-tradeoff-db",
+      "id": "n-tradeoff-a",
       "zone": "zone-compare",
       "kind": "decision",
       "tone": "neutral",
       "badge": "取舍 A",
-      "title": "为何先复用数据库而非直接上 MQ",
-      "summary": "避免双写不一致与额外运维成本，表结构抽象为标准接口方便后续平滑迁移。",
-      "bullets": [
-        "零新增中间件依赖",
-        "单库事务天然保证业务与事件一致"
-      ],
-      "layout": {
-        "order": 2,
-        "span": 6
-      },
-      "detail": {
-        "paragraphs": [
-          "当 QPS 增长到单库轮询成为瓶颈时，只需把 Outbox Relay 接入消息队列即可，业务写入侧无需改动。"
-        ]
-      }
+      "title": "减少注册期画像采集",
+      "summary": "接受注册期画像字段覆盖率下降，换取更高的首日激活与留存。",
+      "bullets": ["保留最核心的「使用场景」1 题", "其余标签在后续使用行为中补齐"],
+      "layout": { "order": 2, "span": 6 },
+      "detail": { "paragraphs": ["已与运营团队对齐，行为标签比猜测填报的问卷更准确。"] }
     },
     {
-      "id": "n-tradeoff-order",
+      "id": "n-tradeoff-b",
       "zone": "zone-compare",
       "kind": "decision",
       "tone": "amber",
       "badge": "取舍 B",
-      "title": "接受弱顺序换取并发吞吐",
-      "summary": "默认按任务独立并发执行，不保证全局严格顺序；强顺序场景通过分区键串行化。",
-      "bullets": [
-        "普通通知类任务并发消费",
-        "状态变更类事件携带版本号校验"
-      ],
-      "layout": {
-        "order": 3,
-        "span": 6
-      },
-      "detail": {
-        "paragraphs": [
-          "消费端通过比对实体版本号丢弃乱序到达的旧事件，比全局单线程队列具备更高可用性。"
-        ]
-      }
+      "title": "首期仅提供 3 套精选模板",
+      "summary": "避免 20+ 模板造成选择瘫痪，先覆盖占比 80% 的高频场景。",
+      "bullets": ["项目协作 / 设计评审 / 个人待办", "底部提供「从空白开始」"],
+      "layout": { "order": 3, "span": 6 },
+      "detail": { "paragraphs": ["二期根据用户创建分布再扩展细分行业模板。"] }
     },
     {
-      "id": "n-flow-write",
+      "id": "n-flow-1",
       "zone": "zone-flow",
       "kind": "step",
       "tone": "blue",
       "badge": "步骤 01",
-      "title": "事务内写 Outbox",
-      "summary": "业务写操作与待投递任务在同一个事务提交，生成唯一幂等键。",
-      "bullets": [
-        "状态初始为 pending",
-        "携带 traceId 便于排障"
-      ],
+      "title": "1 步选场景",
+      "summary": "三张场景卡片单选，同时提供右上角「直接跳过」。",
+      "bullets": ["零必填文本输入", "3 秒内完成"],
       "layout": { "order": 1, "span": "auto" },
-      "detail": { "paragraphs": ["事务回滚时任务自动取消，不会发出幽灵事件。"] }
+      "detail": { "paragraphs": ["根据选择自动匹配对应示例数据。"] }
     },
     {
-      "id": "n-flow-claim",
+      "id": "n-flow-2",
       "zone": "zone-flow",
       "kind": "step",
       "tone": "green",
       "badge": "步骤 02",
-      "title": "批量抢占与租约",
-      "summary": "Worker 用 SKIP LOCKED 批量领取到期任务并写入 60s 租约。",
-      "bullets": [
-        "多实例并发不冲突",
-        "进程崩溃后租约到期自动回收"
-      ],
+      "title": "进入示例工作区",
+      "summary": "直接打开可编辑的真实样例，顶部轻提示支持一键清空示例。",
+      "bullets": ["首屏即有视觉参考", "点击任意元素即可改"],
       "layout": { "order": 2, "span": "auto" },
-      "detail": { "paragraphs": ["单次最多领取 50 条，避免单实例积压过多内存。"] }
+      "detail": { "paragraphs": ["示例项目带明确标记，不与用户正式数据混淆。"] }
     },
     {
-      "id": "n-flow-exec",
+      "id": "n-flow-3",
       "zone": "zone-flow",
       "kind": "step",
       "tone": "green",
       "badge": "步骤 03",
-      "title": "幂等执行副作用",
-      "summary": "携带 Idempotency-Key 调用下游，成功后标记 done。",
-      "bullets": [
-        "单次调用设明确超时",
-        "记录耗时与状态码"
-      ],
+      "title": "完成首个核心动作",
+      "summary": "引导编辑一条内容并体验分享/预览，给予轻量正向反馈。",
+      "bullets": ["无强弹窗阻断", "实时勾选进度条"],
       "layout": { "order": 3, "span": "auto" },
-      "detail": { "paragraphs": ["下游返回 2xx 或已处理幂等码均视为成功。"] }
+      "detail": { "paragraphs": ["完成 3 项小任务即视为激活。"] }
     },
     {
-      "id": "n-flow-retry",
+      "id": "n-flow-4",
       "zone": "zone-flow",
       "kind": "step",
       "tone": "amber",
       "badge": "步骤 04",
-      "title": "指数退避重试",
-      "summary": "可重试错误计算下一次调度时间（含随机抖动），写回 pending。",
-      "bullets": [
-        "4xx 参数错误不重试",
-        "最多重试 5 次"
-      ],
+      "title": "按需触发进阶提示",
+      "summary": "首次导出或邀请成员时再展示对应说明，不提前灌输。",
+      "bullets": ["场景触发才出现", "每条仅提醒一次"],
       "layout": { "order": 4, "span": "auto" },
-      "detail": { "paragraphs": ["随机抖动防止下游恢复瞬间被集中重试打满。"] }
+      "detail": { "paragraphs": ["降低认知负担。"] }
     },
     {
-      "id": "n-flow-dlq",
+      "id": "n-flow-5",
       "zone": "zone-flow",
       "kind": "step",
       "tone": "neutral",
       "badge": "步骤 05",
-      "title": "死信归档与重放",
-      "summary": "超限任务标记 dead 并触发告警，支持排查后按条件重放。",
-      "bullets": [
-        "保留最后一次报错摘要",
-        "管理接口支持单条/批量重投"
-      ],
+      "title": "自动收起归档",
+      "summary": "全部完成或用户手动关闭后收进帮助菜单，保持界面清爽。",
+      "bullets": ["7 天后自动静默收起", "随时可重新打开"],
       "layout": { "order": 5, "span": "auto" },
-      "detail": { "paragraphs": ["死信记录定期清理，默认保留 30 天。"] }
+      "detail": { "paragraphs": ["老用户不受任何额外提示打扰。"] }
     },
     {
       "id": "n-guards",
       "zone": "zone-guard",
       "kind": "checklist",
       "tone": "green",
-      "badge": "安全边界",
-      "title": "风险收敛清单",
-      "summary": "从入队到死信，四层控制资源与故障半径。",
-      "bullets": [
-        "并发/批大小/重试次数全部有界",
-        "租约超时自动防僵尸任务",
-        "非重试错误快速失败进死信",
-        "支持开关一键暂停消费"
-      ],
+      "badge": "防打扰原则",
+      "title": "体验底线清单",
+      "summary": "确保引导只帮忙、不添乱。",
+      "bullets": ["任意一步均可关闭或跳过", "老用户升级不重复弹出", "移动端默认折叠为底部胶囊"],
       "layout": { "order": 1, "span": 3 },
-      "detail": { "paragraphs": ["暂停开关仅停止 Worker 领取，不影响主链路继续写入 Outbox。"] }
+      "detail": { "paragraphs": ["任何引导组件不得遮挡主操作按钮。"] }
     },
     {
       "id": "n-files",
       "zone": "zone-guard",
       "kind": "files",
       "tone": "neutral",
-      "badge": "改动范围",
-      "title": "5 个变更模块",
-      "summary": "新增队列仓储与 Worker，主服务仅替换副作用调用点。",
-      "bullets": [
-        "outbox-repository.ts · 抢占与状态流转",
-        "job-worker.ts · 调度与退避",
-        "order-service.ts · 事务内入队",
-        "2 个 *.test.ts · 单元与并发测试"
-      ],
+      "badge": "交付清单",
+      "title": "设计、文案与埋点件",
+      "summary": "跨角色协作所需的 4 份核心交付资料。",
+      "bullets": ["交互稿与 3 套模板内容", "微文案与空态规范", "转化漏斗埋点清单"],
       "layout": { "order": 2, "span": 3 },
       "detail": {
         "files": [
-          "migrations/0012_create_outbox_jobs.sql",
-          "src/jobs/outbox-repository.ts",
-          "src/jobs/job-worker.ts",
-          "src/services/order-service.ts",
-          "tests/jobs/job-worker.test.ts"
+          "design/onboarding-v2-flow.fig",
+          "design/templates-content.json",
+          "docs/onboarding-copy-deck.md",
+          "docs/funnel-events.md"
         ]
       }
     },
     {
-      "id": "n-test-unit",
+      "id": "n-test-usability",
       "zone": "zone-guard",
       "kind": "test",
       "tone": "blue",
-      "badge": "单测 · 调度",
-      "title": "job-worker.test.ts",
-      "summary": "锁住退避序列、不可重试错误分类、死信流转与优雅停机。",
-      "bullets": [
-        "5xx 指数退避，4xx 直接进死信",
-        "达上限后状态流转为 dead",
-        "SIGTERM 等待在途任务完成"
-      ],
+      "badge": "可用性测试",
+      "title": "上线前 6 人走查",
+      "summary": "用可交互原型邀请 6 位未接触过产品的受访者完成首任务。",
+      "bullets": ["观察是否主动注意到模板可改", "记录卡顿文案与误操作"],
       "layout": { "order": 3, "span": 3 },
-      "detail": { "paragraphs": ["全部使用内存假时钟验证退避窗口，避免 flaky 测试。"] }
+      "detail": { "paragraphs": ["重点关注非专业用户的理解顺畅度。"] }
     },
     {
-      "id": "n-test-concurrency",
+      "id": "n-test-ab",
       "zone": "zone-guard",
       "kind": "test",
       "tone": "blue",
-      "badge": "集成 · 并发",
-      "title": "outbox-concurrency.test.ts",
-      "summary": "多 Worker 并发抢占不重复领取，租约超时可被新实例接管。",
-      "bullets": [
-        "4 个并发 Worker 零重复执行",
-        "过期租约自动重新调度",
-        "重复幂等键写入安全忽略"
-      ],
+      "badge": "灰度实验",
+      "title": "14 天 A/B 对照",
+      "summary": "新注册流量按 50/50 分组，对比首日激活率与 7 日留存。",
+      "bullets": ["核心指标：首任务完成率", "护栏指标：客服咨询率不上升"],
       "layout": { "order": 4, "span": 3 },
-      "detail": { "paragraphs": ["在独立临时数据库实例运行，测试后自动清理。"] }
+      "detail": { "paragraphs": ["达到统计显著后全量切流。"] }
     }
   ],
   "edges": [
-    { "id": "e1", "from": "n-pain-latency", "to": "n-conclusion", "label": "驱动解耦", "kind": "support" },
-    { "id": "e2", "from": "n-pain-loss", "to": "n-conclusion", "label": "需要持久化", "kind": "support" },
-    { "id": "e3", "from": "n-pain-dup", "to": "n-conclusion", "label": "要求幂等", "kind": "support" },
-    { "id": "e4", "from": "n-flow-write", "to": "n-flow-claim", "label": "落盘待领", "kind": "flow" },
-    { "id": "e5", "from": "n-flow-claim", "to": "n-flow-exec", "label": "租约执行", "kind": "flow" },
-    { "id": "e6", "from": "n-flow-exec", "to": "n-flow-retry", "label": "失败退避", "kind": "flow" },
-    { "id": "e7", "from": "n-flow-retry", "to": "n-flow-dlq", "label": "超限归档", "kind": "flow" },
-    { "id": "e8", "from": "n-matrix", "to": "n-conclusion", "label": "选型依据", "kind": "relate" },
-    { "id": "e9", "from": "n-guards", "to": "n-flow-claim", "label": "有界保护", "kind": "relate" }
+    { "id": "e1", "from": "n-pain-drop", "to": "n-conclusion", "label": "驱动精简", "kind": "support" },
+    { "id": "e2", "from": "n-pain-blank", "to": "n-conclusion", "label": "引入模板", "kind": "support" },
+    { "id": "e3", "from": "n-pain-mask", "to": "n-conclusion", "label": "改为非阻塞", "kind": "support" },
+    { "id": "e4", "from": "n-flow-1", "to": "n-flow-2", "label": "匹配示例", "kind": "flow" },
+    { "id": "e5", "from": "n-flow-2", "to": "n-flow-3", "label": "真实操作", "kind": "flow" },
+    { "id": "e6", "from": "n-flow-3", "to": "n-flow-4", "label": "场景触发", "kind": "flow" },
+    { "id": "e7", "from": "n-flow-4", "to": "n-flow-5", "label": "完成收起", "kind": "flow" },
+    { "id": "e8", "from": "n-matrix", "to": "n-conclusion", "label": "方案依据", "kind": "relate" }
   ]
 }

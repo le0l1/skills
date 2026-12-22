@@ -80,7 +80,7 @@
 
 ### `kind`
 
-`summary` · `metrics` · `step` · `matrix` · `checklist` · `decision` · `pain` · `files` · `test` · `code` · `image` · `embed`
+`summary`（核心结论） · `metrics`（关键指标） · `step`（流程/时间线步骤） · `matrix`（对比/规则矩阵） · `checklist`（清单/走查项） · `decision`（决策/取舍） · `pain`（痛点/问题） · `files`（关联资料/交付件） · `test`（验证/测试结论） · `code`（代码/配置片段） · `image`（截图/视觉稿） · `embed`（可交互 HTML 原型）
 
 ### `detail` 常用字段
 
@@ -130,29 +130,29 @@
 
 ## 5. 四类骨架排布参考（宽约 1900~2200）
 
-### proposal（技术方案）
+### proposal（方案与流程讲解）
 
 1. Row1：背景结论（~1040）∥ 演进对比（~1032）
-2. Row2：运行机制 flow（全宽 ~2120）
-3. Row3：安全/改动/验证 四列（全宽）
+2. Row2：核心流程 flow（全宽 ~2120）
+3. Row3：边界/交付件/验证 四列（全宽）
 
-### triage（排障）
+### triage（复盘与诊断）
 
 1. Row1：结论与证据 ∥ 根因/排除/缺口
-2. Row2：时间线 flow（3~5 步）
-3. Row3：代码落点 / 止血 / 示意
+2. Row2：排查时间线 flow（3~5 步）
+3. Row3：落点 / 改进措施 / 示意截图
 
-### comparison（对比）
+### comparison（多方案比选）
 
-1. Row1：决策结论 + 指标
-2. Row2：方案并排 + 矩阵
+1. Row1：推荐结论 + 评估指标
+2. Row2：方案并排（支持 `embed` 交互原型）+ 对比矩阵
 3. Row3：前提边界 ∥ 落地路径 flow
 
-### acceptance（验收）
+### acceptance（走查与验收）
 
 1. Row1：总判定 + KPI
-2. Row2：通过 / 人工 / 受阻
-3. Row3：规则矩阵+截图 ∥ 方法与限制
+2. Row2：通过 / 待确认 / 受阻
+3. Row3：检查明细+截图 ∥ 方法与限制
 
 ## 6. 信息分层（克制规范）
 
