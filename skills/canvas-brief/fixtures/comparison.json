@@ -1,0 +1,396 @@
+{
+  "meta": {
+    "id": "canvas-brief-comparison",
+    "title": "静态资源校验方案对比与决策",
+    "subtitle": "全量拦截 vs 消息开关 vs 最简旁路",
+    "eyebrow": "CANVAS BRIEF / COMPARISON",
+    "generatedAt": "2026-12-21",
+    "tags": [
+      "方案对比",
+      "Service Worker",
+      "决策"
+    ],
+    "defaultView": "auto",
+    "showEdges": false
+  },
+  "summary": {
+    "headline": "推荐采用「最简旁路注册」作为现行方案。",
+    "lead": "在风险面、复杂度与停用语义三维对比后，放弃全量 respondWith 与消息协议方案，保留可灰度、旁路只读、默认不注册的路径。",
+    "oneLiner": "用 registration 当灰度闸门，换取更低竞态面；接受注销延迟停用。",
+    "principles": [
+      "决策可追溯",
+      "表格说差异，卡片说取舍",
+      "默认无连线"
+    ]
+  },
+  "archetype": {
+    "id": "comparison",
+    "label": "多方案对比与决策",
+    "layout": "multi-zone"
+  },
+  "zones": [
+    {
+      "id": "c-decision",
+      "title": "01 决策结论",
+      "subtitle": "推荐项与一句话理由",
+      "row": 1,
+      "col": 1,
+      "span": 12,
+      "tone": "green",
+      "width": 2120,
+      "layout": "grid"
+    },
+    {
+      "id": "c-options",
+      "title": "02 方案并排对比",
+      "subtitle": "三选一的关键差异",
+      "row": 2,
+      "col": 1,
+      "span": 12,
+      "tone": "blue",
+      "width": 2120,
+      "layout": "grid"
+    },
+    {
+      "id": "c-bounds",
+      "title": "03 适用前提与风险边界",
+      "subtitle": "什么时候不该用",
+      "row": 3,
+      "col": 1,
+      "span": 6,
+      "tone": "amber",
+      "width": 1040,
+      "layout": "grid"
+    },
+    {
+      "id": "c-path",
+      "title": "04 推荐落地路径",
+      "subtitle": "灰度 → 观测 → 扩面",
+      "row": 3,
+      "col": 2,
+      "span": 6,
+      "tone": "neutral",
+      "width": 1040,
+      "layout": "flow"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "c-sum",
+      "zone": "c-decision",
+      "kind": "summary",
+      "tone": "green",
+      "badge": "推荐",
+      "title": "现行：最简旁路注册",
+      "summary": "严格命中只 register；worker 运行即检查；从不 respondWith。",
+      "bullets": [
+        "风险最低：加载路径不变",
+        "复杂度最低：无消息协议"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 8
+      },
+      "detail": {
+        "paragraphs": [
+          "决策日期以评审记录为准；本简报只沉淀对比结论。"
+        ]
+      }
+    },
+    {
+      "id": "c-kpi",
+      "zone": "c-decision",
+      "kind": "metrics",
+      "tone": "neutral",
+      "badge": "对比维度",
+      "title": "评分摘要（示意）",
+      "summary": "示意性评分，便于评审对齐，不替代正式打分表。",
+      "metrics": [
+        {
+          "label": "风险可控",
+          "value": "高"
+        },
+        {
+          "label": "实现成本",
+          "value": "低"
+        },
+        {
+          "label": "可灰度",
+          "value": "是"
+        },
+        {
+          "label": "可回滚",
+          "value": "快"
+        }
+      ],
+      "layout": {
+        "order": 2,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "评分为相对比较，非绝对量化。"
+        ]
+      }
+    },
+    {
+      "id": "c-a",
+      "zone": "c-options",
+      "kind": "pain",
+      "tone": "red",
+      "badge": "方案 A",
+      "title": "全量 respondWith",
+      "summary": "可替换失败响应，但成为全站单点。",
+      "bullets": [
+        "止血难",
+        "不可上线"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "任何解析/异常 bug 都会放大为门户不可用。"
+        ]
+      }
+    },
+    {
+      "id": "c-b",
+      "zone": "c-options",
+      "kind": "pain",
+      "tone": "amber",
+      "badge": "方案 B",
+      "title": "消息协议 + 内存开关",
+      "summary": "可远程 ENABLE/DISABLE，但引入竞态与跨页签覆盖。",
+      "bullets": [
+        "iframe clientId 易打空",
+        "恢复握手复杂"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "历史演进已验证其问题，最终被最简方案替代。"
+        ]
+      }
+    },
+    {
+      "id": "c-c",
+      "zone": "c-options",
+      "kind": "decision",
+      "tone": "green",
+      "badge": "方案 C",
+      "title": "最简旁路注册",
+      "summary": "registration 即闸门；旁路只读；延迟停用可接受。",
+      "bullets": [
+        "无消息协议",
+        "白名单有界"
+      ],
+      "layout": {
+        "order": 3,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "现行推荐。"
+        ]
+      }
+    },
+    {
+      "id": "c-matrix",
+      "zone": "c-options",
+      "kind": "matrix",
+      "tone": "neutral",
+      "badge": "矩阵",
+      "title": "维度对比表",
+      "summary": "风险 / 复杂度 / 停用 / 结论。",
+      "table": {
+        "columns": [
+          "维度",
+          "全量拦截",
+          "消息开关",
+          "最简旁路"
+        ],
+        "rows": [
+          [
+            "风险面",
+            "全站单点",
+            "消息竞态",
+            "仅后台多读少读"
+          ],
+          [
+            "复杂度",
+            "高",
+            "中高",
+            "低"
+          ],
+          [
+            "停用",
+            "需卸拦截层",
+            "可 DISABLE 仍竞态",
+            "延迟停用（接受）"
+          ],
+          [
+            "结论",
+            "放弃",
+            "替代中",
+            "推荐"
+          ]
+        ]
+      },
+      "layout": {
+        "order": 4,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "表格单元格保持短语，细节在各方案卡片 detail。"
+        ]
+      }
+    },
+    {
+      "id": "c-pre",
+      "zone": "c-bounds",
+      "kind": "checklist",
+      "tone": "amber",
+      "badge": "前提",
+      "title": "适用前提",
+      "summary": "只在可灰度、故障面明确为 iframe 静态资源时启用。",
+      "bullets": [
+        "浏览器支持 SW",
+        "可配置灰度键",
+        "有白名单维护流程"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "独立域名 iframe 本就不受门户 SW 控制。"
+        ]
+      }
+    },
+    {
+      "id": "c-risk",
+      "zone": "c-bounds",
+      "kind": "checklist",
+      "tone": "red",
+      "badge": "边界",
+      "title": "风险边界",
+      "summary": "不承诺立即停用；不修复当次失败请求。",
+      "bullets": [
+        "只帮后续请求绕过坏缓存",
+        "TTL 不跨 worker 重启保证"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "需要立即停用时，应完整刷新/关闭旧页并摘灰度键。"
+        ]
+      }
+    },
+    {
+      "id": "c-p1",
+      "zone": "c-path",
+      "kind": "step",
+      "tone": "blue",
+      "badge": "1",
+      "title": "小流量灰度",
+      "summary": "先对内部账号打开灰度键。",
+      "bullets": [
+        "观察错误率",
+        "确认无加载回归"
+      ],
+      "layout": {
+        "order": 1,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "灰度键：portal_asset_decode_check_gray"
+        ]
+      }
+    },
+    {
+      "id": "c-p2",
+      "zone": "c-path",
+      "kind": "step",
+      "tone": "blue",
+      "badge": "2",
+      "title": "扩大观测",
+      "summary": "核对白名单命中与 reload 次数。",
+      "bullets": [
+        "并发/pending 边界",
+        "TTL 惰性"
+      ],
+      "layout": {
+        "order": 2,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "结合 worker 单测与冒烟台。"
+        ]
+      }
+    },
+    {
+      "id": "c-p3",
+      "zone": "c-path",
+      "kind": "step",
+      "tone": "green",
+      "badge": "3",
+      "title": "逐步扩面",
+      "summary": "按业务风险分层扩大灰度。",
+      "bullets": [
+        "可随时摘键回滚",
+        "保留讲解与单测"
+      ],
+      "layout": {
+        "order": 3,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "扩面节奏由业务负责人确认。"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "c-c",
+      "to": "c-sum",
+      "label": "推荐来源",
+      "kind": "support"
+    },
+    {
+      "id": "e2",
+      "from": "c-matrix",
+      "to": "c-sum",
+      "label": "对比依据",
+      "kind": "support"
+    },
+    {
+      "id": "e3",
+      "from": "c-p1",
+      "to": "c-p2",
+      "label": "下一步",
+      "kind": "flow"
+    },
+    {
+      "id": "e4",
+      "from": "c-p2",
+      "to": "c-p3",
+      "label": "扩面",
+      "kind": "flow"
+    }
+  ]
+}

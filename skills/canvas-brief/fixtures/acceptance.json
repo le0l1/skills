@@ -1,0 +1,368 @@
+{
+  "meta": {
+    "id": "canvas-brief-acceptance",
+    "title": "Asset Decode SW · 冒烟验收汇总",
+    "subtitle": "灰度命中 / 白名单范围 / TTL / 延迟停用",
+    "eyebrow": "CANVAS BRIEF / ACCEPTANCE",
+    "generatedAt": "2026-12-21",
+    "tags": [
+      "验收",
+      "冒烟",
+      "SW"
+    ],
+    "defaultView": "auto",
+    "showEdges": false
+  },
+  "summary": {
+    "headline": "本轮冒烟：核心路径通过，1 项需人工确认。",
+    "lead": "页面侧注册/注销与 worker 白名单旁路均已按清单执行；延迟停用语义按设计接受，不记为缺陷。跨地域 CDN 一致性未纳入本轮。",
+    "oneLiner": "总判定：有条件通过（Conditional Pass）。",
+    "principles": [
+      "通过/不通过/受阻三分法",
+      "截图与规则可追溯",
+      "不把设计取舍写成缺陷"
+    ]
+  },
+  "archetype": {
+    "id": "acceptance",
+    "label": "验收/冒烟/调研汇总",
+    "layout": "multi-zone"
+  },
+  "zones": [
+    {
+      "id": "a-overview",
+      "title": "01 总体判定与 KPI",
+      "subtitle": "结论一口清",
+      "row": 1,
+      "col": 1,
+      "span": 12,
+      "tone": "green",
+      "width": 2120,
+      "layout": "grid"
+    },
+    {
+      "id": "a-groups",
+      "title": "02 分组结果",
+      "subtitle": "通过 / 不通过 / 受阻",
+      "row": 2,
+      "col": 1,
+      "span": 12,
+      "tone": "blue",
+      "width": 2120,
+      "layout": "grid"
+    },
+    {
+      "id": "a-evidence",
+      "title": "03 实证与规则明细",
+      "subtitle": "矩阵沉淀检查项",
+      "row": 3,
+      "col": 1,
+      "span": 7,
+      "tone": "neutral",
+      "width": 1220,
+      "layout": "grid"
+    },
+    {
+      "id": "a-method",
+      "title": "04 方法与限制",
+      "subtitle": "怎么验 · 验不到什么",
+      "row": 3,
+      "col": 2,
+      "span": 5,
+      "tone": "amber",
+      "width": 860,
+      "layout": "grid"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "a-sum",
+      "zone": "a-overview",
+      "kind": "summary",
+      "tone": "green",
+      "badge": "总判定",
+      "title": "有条件通过",
+      "summary": "阻断项为 0；1 项人工确认（延迟停用体验说明是否写入发布说明）。",
+      "bullets": [
+        "核心注册/注销：通过",
+        "白名单旁路：通过"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 8
+      },
+      "detail": {
+        "paragraphs": [
+          "有条件通过不等于免回归；扩面前仍需观察错误率。"
+        ]
+      }
+    },
+    {
+      "id": "a-kpi",
+      "zone": "a-overview",
+      "kind": "metrics",
+      "tone": "neutral",
+      "badge": "KPI",
+      "title": "本轮统计",
+      "summary": "分母为计划执行项，缺失不计通过。",
+      "metrics": [
+        {
+          "label": "计划项",
+          "value": "12"
+        },
+        {
+          "label": "通过",
+          "value": "10"
+        },
+        {
+          "label": "人工",
+          "value": "1"
+        },
+        {
+          "label": "受阻",
+          "value": "1"
+        }
+      ],
+      "layout": {
+        "order": 2,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "受阻项：跨地域 CDN 一致性缺少环境，标记未验证。"
+        ]
+      }
+    },
+    {
+      "id": "a-pass",
+      "zone": "a-groups",
+      "kind": "checklist",
+      "tone": "green",
+      "badge": "通过",
+      "title": "已通过分组",
+      "summary": "注册语义、白名单、reload 一次、TTL 惰性。",
+      "bullets": [
+        "命中只 register",
+        "未命中注销自有 root",
+        "从不 respondWith",
+        "失败仅 reload 1 次"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "对应用例见页面侧/Worker 侧单测。"
+        ]
+      }
+    },
+    {
+      "id": "a-fail",
+      "zone": "a-groups",
+      "kind": "checklist",
+      "tone": "amber",
+      "badge": "人工",
+      "title": "需人工确认",
+      "summary": "延迟停用是否写入发布说明与值班手册。",
+      "bullets": [
+        "非功能缺陷",
+        "需产品/值班确认文案"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "建议补充：摘灰度后仍需刷新旧页才会退出控制。"
+        ]
+      }
+    },
+    {
+      "id": "a-block",
+      "zone": "a-groups",
+      "kind": "checklist",
+      "tone": "red",
+      "badge": "受阻",
+      "title": "未执行 / 受阻",
+      "summary": "跨地域边缘一致性本轮无环境。",
+      "bullets": [
+        "不计入通过率分子",
+        "记入已知限制"
+      ],
+      "layout": {
+        "order": 3,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "后续若补测，单独追加简报版本。"
+        ]
+      }
+    },
+    {
+      "id": "a-matrix",
+      "zone": "a-evidence",
+      "kind": "matrix",
+      "tone": "neutral",
+      "badge": "规则表",
+      "title": "检查项明细",
+      "summary": "关键规则与结果。",
+      "table": {
+        "columns": [
+          "#",
+          "检查项",
+          "结果",
+          "说明"
+        ],
+        "rows": [
+          [
+            "1",
+            "严格命中只注册",
+            "通过",
+            "不查不注销"
+          ],
+          [
+            "2",
+            "未命中注销自有",
+            "通过",
+            "不误删其他 SW"
+          ],
+          [
+            "3",
+            "白名单 /e-static",
+            "通过",
+            "静态/libs 跳过"
+          ],
+          [
+            "4",
+            "reload 一次",
+            "通过",
+            "再失败放弃"
+          ],
+          [
+            "5",
+            "延迟停用说明",
+            "人工",
+            "文案确认中"
+          ],
+          [
+            "6",
+            "跨地域一致性",
+            "受阻",
+            "缺环境"
+          ]
+        ]
+      },
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "完整原始记录可附在附录，不进卡片正面。"
+        ]
+      }
+    },
+    {
+      "id": "a-img",
+      "zone": "a-evidence",
+      "kind": "image",
+      "tone": "neutral",
+      "badge": "截图",
+      "title": "内嵌示意截图",
+      "summary": "演示本地 PNG base64 内嵌。",
+      "image": {
+        "src": "assets/dot.png",
+        "caption": "1×1 占位图（示例）",
+        "alt": "dot"
+      },
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "真实验收请替换为脱敏截图。"
+        ]
+      }
+    },
+    {
+      "id": "a-method",
+      "zone": "a-method",
+      "kind": "checklist",
+      "tone": "blue",
+      "badge": "方法",
+      "title": "验证方法",
+      "summary": "单测 + 冒烟台 + 灰度注入。",
+      "bullets": [
+        "npm test 相关 spec",
+        "docs 冒烟页",
+        "代理注入灰度 JSON"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "灰度注入示例：{\"functionKey\":\"portal_asset_decode_check_gray\",\"isGray\":true}"
+        ]
+      }
+    },
+    {
+      "id": "a-limit",
+      "zone": "a-method",
+      "kind": "checklist",
+      "tone": "amber",
+      "badge": "限制",
+      "title": "已知限制",
+      "summary": "本轮不覆盖的边界需显式写出。",
+      "bullets": [
+        "不验证跨 worker 持久 TTL",
+        "不验证独立域名 iframe",
+        "不做全站压力"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "限制项升级为缺陷需另开问题单。"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "ae1",
+      "from": "a-pass",
+      "to": "a-sum",
+      "label": "支撑通过",
+      "kind": "support"
+    },
+    {
+      "id": "ae2",
+      "from": "a-fail",
+      "to": "a-sum",
+      "label": "条件项",
+      "kind": "relate"
+    },
+    {
+      "id": "ae3",
+      "from": "a-block",
+      "to": "a-limit",
+      "label": "记入限制",
+      "kind": "relate"
+    },
+    {
+      "id": "ae4",
+      "from": "a-matrix",
+      "to": "a-sum",
+      "label": "明细汇总",
+      "kind": "verify"
+    }
+  ]
+}

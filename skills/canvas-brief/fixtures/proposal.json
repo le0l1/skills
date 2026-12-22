@@ -1,0 +1,831 @@
+{
+  "meta": {
+    "id": "canvas-brief-proposal",
+    "title": "Asset Decode SW · 技术方案画布简报",
+    "subtitle": "灰度可控的后台解码校验员 · 当前最简旁路方案",
+    "eyebrow": "CANVAS REPORT DEMO / ASSET DECODE SERVICE WORKER",
+    "branch": "feat/asset-decode-sw-gray",
+    "generatedAt": "2026-12-21",
+    "version": "1.0.0",
+    "tags": [
+      "Service Worker",
+      "灰度",
+      "旁路校验",
+      "iframe 白名单"
+    ],
+    "defaultView": "auto",
+    "showEdges": false,
+    "archetypeHint": "proposal"
+  },
+  "summary": {
+    "headline": "给微应用静态资源配一个「灰度可控的后台校验员」。",
+    "lead": "默认不注册、不接管页面响应。灰度严格命中时只 register('/sw.js', { scope: '/' })；worker 运行即对 59 个 iframe 应用白名单内 /e-static/<APP ID>/ 的 JS/CSS 做后台旁路读取（读 body 触发解码校验），失败后用原 URL + cache:'reload' 再读一次；成功/失败均写入 Map<URL, expiresAt> 保留 5 分钟。SW 从不调用 respondWith()。",
+    "oneLiner": "历史消息协议与内存开关已全部去掉：严格命中只注册，未命中只注销自有 root registration；worker 运行即检查，注销采用延迟停用语义。",
+    "principles": [
+      "绝不影响页面正常加载（0 次 respondWith）",
+      "可灰度、旁路只读、默认不注册",
+      "仅 iframe 白名单 /e-static/，门户 /static/ 与 /libs/ 跳过"
+    ]
+  },
+  "archetype": {
+    "id": "proposal",
+    "label": "技术方案与机制讲解",
+    "layout": "multi-zone"
+  },
+  "zones": [
+    {
+      "id": "zone-overview",
+      "title": "01 背景与核心结论",
+      "subtitle": "痛点 → 方案定位 → 关键指标",
+      "row": 1,
+      "col": 1,
+      "span": 6,
+      "tone": "green",
+      "width": 1040,
+      "layout": "grid"
+    },
+    {
+      "id": "zone-flow",
+      "title": "02 旁路校验运行机制",
+      "subtitle": "灰度判定 → 注册/注销 → fetch 旁路 → 解码重试 → TTL 去重",
+      "row": 2,
+      "col": 1,
+      "span": 12,
+      "tone": "blue",
+      "width": 2120,
+      "layout": "flow"
+    },
+    {
+      "id": "zone-compare",
+      "title": "03 方案演进与取舍对比",
+      "subtitle": "历史方案 vs 当前最简旁路注册",
+      "row": 1,
+      "col": 2,
+      "span": 6,
+      "tone": "amber",
+      "width": 1032,
+      "layout": "grid"
+    },
+    {
+      "id": "zone-guard",
+      "title": "04 安全边界、改动范围与验证",
+      "subtitle": "六层收敛 · 6 文件 · 2 类单测",
+      "row": 3,
+      "col": 1,
+      "span": 12,
+      "tone": "neutral",
+      "width": 2120,
+      "layout": "grid"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n-conclusion",
+      "zone": "zone-overview",
+      "kind": "summary",
+      "tone": "green",
+      "badge": "核心结论",
+      "title": "最简灰度注册 · 旁路只读 · 0 次 respondWith",
+      "summary": "严格命中只 register('/sw.js')；未命中只注销自有 root registration。worker 运行即按 iframe 白名单旁路检查，从不 respondWith()。",
+      "bullets": [
+        "0× respondWith · 页面加载路径不变",
+        "59 个 iframe 应用 /e-static/ · 门户 /static|/libs 跳过"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "kicker": "SUMMARY · 一句话",
+        "paragraphs": [
+          "历史提交先把「后台解码校验 Service Worker」挂上门户、收窄到 iframe 型微应用，并围绕 ENABLE / DISABLE、worker 全局开关、恢复握手与激活等待做过一轮演进。",
+          "当前最简方案把这些消息与内存开关全部去掉：灰度严格命中只 register('/sw.js', { scope: '/' })，未命中 / 缺键 / 接口失败只查询自有 root registration 并 unregister()。",
+          "worker 运行即按范围检查（仅 iframe 应用白名单 /e-static/<APP ID>/，同源或受信跨域；门户 /static/ 与 /libs/ 跳过），并用 Map<完整 URL, expiresAt> 做 5 分钟惰性 TTL 去重；install 的 skipWaiting 与 activate 的 clients.claim 保留。"
+        ],
+        "codeBlocks": [
+          {
+            "label": "页面侧唯一动作",
+            "lang": "ts",
+            "code": "// 命中\nregister('/sw.js', { scope: '/' })\n\n// 未命中 / 缺键 / 接口失败\ngetRegistration('/') → 确认自有 → unregister()"
+          }
+        ],
+        "files": [
+          "src/utils/asset-decode-sw.ts",
+          "public/sw.js",
+          "src/store/modules/common.ts"
+        ],
+        "notes": [
+          "功能仍以「绝不影响页面正常加载」为第一原则",
+          "灰度键：portal_asset_decode_check_gray",
+          "历史基线：fade3c61（release-V1.81.8）"
+        ]
+      }
+    },
+    {
+      "id": "n-metrics",
+      "zone": "zone-overview",
+      "kind": "metrics",
+      "tone": "neutral",
+      "badge": "关键指标",
+      "title": "范围与边界一览",
+      "summary": "四个数字概括影响面与收敛度。",
+      "metrics": [
+        {
+          "label": "iframe 应用白名单",
+          "value": "59",
+          "hint": "appJumpTypeList 含 iframe"
+        },
+        {
+          "label": "respondWith 调用",
+          "value": "0",
+          "hint": "从不接管响应"
+        },
+        {
+          "label": "TTL 去重窗口",
+          "value": "5 分钟",
+          "hint": "成功/失败均写入"
+        },
+        {
+          "label": "变更文件",
+          "value": "6",
+          "hint": "2 源 + 1 SW + 2 测 + 1 枚举"
+        }
+      ],
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "kicker": "METRICS",
+        "paragraphs": [
+          "命中灰度的浏览器实例，每个白名单应用范围内的 /e-static/ URL 最多额外后台读 1 次（正常情况），解码失败时最多 2 次；整体受并发 4、pending 50、Map 500 条上限与 5 分钟 TTL 约束。",
+          "未命中灰度的页面：只查询并注销自有 root registration，不产生后台资源读取。"
+        ],
+        "kv": [
+          {
+            "label": "灰度键",
+            "value": "portal_asset_decode_check_gray"
+          },
+          {
+            "label": "pending 上限",
+            "value": "50"
+          },
+          {
+            "label": "并发上限",
+            "value": "4"
+          },
+          {
+            "label": "Map 上限",
+            "value": "500（按插入顺序淘汰）"
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-pain-cache",
+      "zone": "zone-overview",
+      "kind": "pain",
+      "tone": "red",
+      "badge": "问题 01",
+      "title": "坏缓存导致白屏",
+      "summary": "iframe 微应用 /e-static/ JS·CSS 偶发坏缓存，解码失败白屏，刷新仍可能命中同一份坏缓存。",
+      "bullets": [
+        "坏缓存多在解码阶段暴露",
+        "主站 /static/ 已有自身重试，不纳入 SW"
+      ],
+      "layout": {
+        "order": 3,
+        "span": 4
+      },
+      "detail": {
+        "kicker": "BACKGROUND · 痛点",
+        "paragraphs": [
+          "iframe 型微应用的静态资源（/e-static/<APP ID>/… 下的 JS / CSS）偶发被本地 HTTP 缓存存坏（截断 / 编码错乱）。脚本解码失败直接白屏，用户刷新未必能好——因为命中的还是同一份坏缓存。",
+          "门户主站 /static/ 已有自身重试机制，不再纳入本 SW 的检查范围。"
+        ],
+        "notes": [
+          "目标故障面：iframe 型微应用静态资源坏缓存"
+        ]
+      }
+    },
+    {
+      "id": "n-pain-intercept",
+      "zone": "zone-overview",
+      "kind": "pain",
+      "tone": "amber",
+      "badge": "问题 02",
+      "title": "页面侧无法统一拦截",
+      "summary": "iframe 与 qiankun 请求分散，门户没有统一入口可做校验 + reload 重取。",
+      "bullets": [
+        "iframe 文档内请求不可枚举",
+        "需要能观察受控范围全部请求的层"
+      ],
+      "layout": {
+        "order": 4,
+        "span": 4
+      },
+      "detail": {
+        "kicker": "BACKGROUND · 痛点",
+        "paragraphs": [
+          "门户承载大量微应用：iframe 型应用的资源请求发生在 iframe 文档里，qiankun 应用的请求来自 import-html-entry 的 fetch，门户代码没有统一入口可以「替所有请求做一次校验 + 坏了就用 reload 重取」。",
+          "Service Worker 在 fetch 事件里能观察到受控范围内（含 iframe）的全部请求，按需旁路校验，不侵入任何业务代码。"
+        ]
+      }
+    },
+    {
+      "id": "n-pain-respondwith",
+      "zone": "zone-overview",
+      "kind": "pain",
+      "tone": "red",
+      "badge": "问题 03",
+      "title": "全量拦截单点风险",
+      "summary": "respondWith 接管即全站单点；实验版全量拦截不可上线。",
+      "bullets": [
+        "SW bug 会放大成门户不可用",
+        "旁路只读换加载路径确定性"
+      ],
+      "layout": {
+        "order": 5,
+        "span": 4
+      },
+      "detail": {
+        "kicker": "BACKGROUND · 痛点",
+        "paragraphs": [
+          "Service Worker 一旦用 respondWith() 接管响应，就是「全站单点」：SW 出 bug 会放大成整个门户打不开。所以此前的实验版本（全量 respondWith 拦截）不可上线，需要一个可灰度、旁路只读、默认不注册的方案。",
+          "旁路方案牺牲了「修复当前这次失败」的能力（它只帮后续请求绕过坏缓存），换来的是「SW 任何情况下都不破坏页面加载」的确定性。"
+        ]
+      }
+    },
+    {
+      "id": "n-matrix",
+      "zone": "zone-compare",
+      "kind": "matrix",
+      "tone": "amber",
+      "badge": "演进对比",
+      "title": "三种方案取舍矩阵",
+      "summary": "全量拦截 / 消息协议开关 / 当前最简旁路：风险、复杂度、停用与结论对照。",
+      "table": {
+        "columns": [
+          "维度",
+          "全量 respondWith",
+          "消息协议 + 内存开关",
+          "当前最简旁路"
+        ],
+        "rows": [
+          [
+            "风险面",
+            "全站单点，SW bug→不可用",
+            "消息竞态 / 跨页签覆盖",
+            "最坏多读少读；加载路径不变"
+          ],
+          [
+            "复杂度",
+            "拦截全站，止血难",
+            "ENABLE/DISABLE/握手/generation",
+            "命中注册 / 未命中注销"
+          ],
+          [
+            "停用语义",
+            "需快速卸载拦截层",
+            "可 DISABLE，仍有竞态",
+            "延迟停用（刷新/关闭后退出）"
+          ],
+          [
+            "当前结论",
+            "实验版，不可上线",
+            "已被最简方案替代",
+            "现行：可灰度、旁路只读"
+          ]
+        ]
+      },
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "kicker": "COMPARE · 矩阵",
+        "paragraphs": [
+          "早期实验版用 respondWith 全量拦截，因全站单点风险被放弃。历史提交曾引入 ENABLE/DISABLE/SYNC_REQUEST、worker 全局开关、恢复握手与 generation，用于解决 iframe clientId 授权打不中目标等问题。",
+          "继续简化后发现 registration 本身就是灰度闸门——worker 既已注册就无需再 ENABLE。于是消息协议与内存开关全部删除，换来确定性与更低竞态面；代价是接受注销延迟停用。"
+        ]
+      },
+      "bullets": []
+    },
+    {
+      "id": "n-tradeoff-static",
+      "zone": "zone-compare",
+      "kind": "decision",
+      "tone": "neutral",
+      "badge": "取舍 A",
+      "title": "为什么不拦截门户 /static/",
+      "summary": "主站 JS/CSS 已有自身重试；/static/ 不再由 SW 检查，范围对准 iframe 白名单 /e-static/。",
+      "bullets": [
+        "避免重复兜底与额外后台流量",
+        "/libs、非白名单、非受信跨域跳过"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 6
+      },
+      "detail": {
+        "kicker": "DESIGN Q3",
+        "paragraphs": [
+          "门户主站自己的 JS/CSS 已有自身重试机制，当前 /static/ 不再由 SW 检查，避免重复兜底与额外后台流量。",
+          "保留的范围是 iframe 型微应用的 /e-static/<APP ID>/…：按 59 个 iframe 应用白名单匹配，同源或受信跨域均可。名单从 e-admin 管理配置导出（appJumpTypeList 含 iframe）；少数使用独立域名的 iframe 应用（如 chatbi）跨域请求本就不受门户 SW 控制，保留在名单中但不会命中。"
+        ],
+        "files": [
+          "public/sw.js"
+        ]
+      }
+    },
+    {
+      "id": "n-tradeoff-unregister",
+      "zone": "zone-compare",
+      "kind": "decision",
+      "tone": "amber",
+      "badge": "取舍 B",
+      "title": "为什么保留延迟停用语义",
+      "summary": "unregister() 不立即停控旧页，也不取消在途任务；明确接受延迟停用。",
+      "bullets": [
+        "SPA 路由切换不算完整导航",
+        "紧急止血：摘灰度键 + 刷新/关闭"
+      ],
+      "layout": {
+        "order": 3,
+        "span": 6
+      },
+      "detail": {
+        "kicker": "DESIGN Q5",
+        "paragraphs": [
+          "当前方案明确接受延迟停用：unregister() 只移除 registration，不会立即停止已经受控的旧页面，也不会取消已经发出的在途请求或队列中的任务。",
+          "旧页面继续由当前 worker 控制，直到用户完整刷新或关闭该页面；SPA 路由切换不算。需要尽快退出时，实际操作就是完整刷新 / 关闭仍受控的旧页面；灰度的紧急止血仍可依赖摘除灰度键、停止新页面注册，以及浏览器最终回收 worker。"
+        ]
+      }
+    },
+    {
+      "id": "n-flow-gray",
+      "zone": "zone-flow",
+      "kind": "step",
+      "tone": "blue",
+      "badge": "步骤 01",
+      "title": "灰度严格判定",
+      "summary": "登录/刷新 queryGreyList；仅 isGray === true 命中，其余一律未命中。",
+      "bullets": [
+        "键：portal_asset_decode_check_gray",
+        "失败早退，不影响页面"
+      ],
+      "layout": {
+        "order": 1,
+        "span": "auto"
+      },
+      "detail": {
+        "kicker": "FLOW · 页面侧",
+        "paragraphs": [
+          "登录/刷新触发 queryGreyList（POST /portal/queryFunctionGrayList）。严格判定灰度键 portal_asset_decode_check_gray：只有 isGray === true 才算命中。",
+          "灰度接口失败 / 无数据按未命中处理并早退（不影响页面使用）。SW 同步在插件 dispatch 之前启动、之后 await 收口——注册耗时不会拖慢风控 / 指纹 SDK。"
+        ],
+        "codeBlocks": [
+          {
+            "label": "store/common.ts · queryGreyList",
+            "lang": "ts",
+            "code": "// 灰度接口失败 / 无数据 → 按未命中早退\n// SW 同步先启动，最后 await 收口\nsyncAssetDecodeServiceWorkerByGreyList(list)"
+          }
+        ],
+        "files": [
+          "src/store/modules/common.ts",
+          "src/config/enum.ts"
+        ]
+      }
+    },
+    {
+      "id": "n-flow-register",
+      "zone": "zone-flow",
+      "kind": "step",
+      "tone": "green",
+      "badge": "步骤 02",
+      "title": "SW 注册 / 注销",
+      "summary": "命中 → register('/sw.js')；未命中 → 确认自有后 unregister()。无 ENABLE/DISABLE。",
+      "bullets": [
+        "只碰自有 root registration",
+        "注册不等待候选激活"
+      ],
+      "layout": {
+        "order": 2,
+        "span": "auto"
+      },
+      "detail": {
+        "kicker": "FLOW · 页面侧控制器",
+        "paragraphs": [
+          "页面侧控制器（src/utils/asset-decode-sw.ts，当前约 57 行）是唯一灰度入口。严格命中 → 只 register('/sw.js', { scope: '/' })；未命中 / 缺键 / 接口失败 → 只查询自有 root registration 并注销。",
+          "没有 ENABLE / DISABLE / ready / 激活等待，也没有模块加载时的 message 监听。active / waiting / installing 任一为本功能 worker 都视为自有注册；其他 scriptURL 不误删。"
+        ],
+        "codeBlocks": [
+          {
+            "label": "asset-decode-sw.ts",
+            "lang": "ts",
+            "code": "if (hit) {\n  await navigator.serviceWorker.register('/sw.js', { scope: '/' })\n} else {\n  const reg = await navigator.serviceWorker.getRegistration('/')\n  if (isOwnAssetDecodeRegistration(reg)) await reg.unregister()\n}"
+          }
+        ],
+        "files": [
+          "src/utils/asset-decode-sw.ts"
+        ]
+      }
+    },
+    {
+      "id": "n-flow-fetch",
+      "zone": "zone-flow",
+      "kind": "step",
+      "tone": "green",
+      "badge": "步骤 03",
+      "title": "fetch 旁路触发",
+      "summary": "fetch 不 respondWith。仅白名单 /e-static/<APP ID>/（同源或受信跨域）。",
+      "bullets": [
+        "GET + script/style 过滤",
+        "/static 与 /libs 直接跳过"
+      ],
+      "layout": {
+        "order": 3,
+        "span": "auto"
+      },
+      "detail": {
+        "kicker": "FLOW · Worker 侧",
+        "paragraphs": [
+          "fetch 事件处理器从不调用 respondWith()——页面请求由浏览器正常处理。资源过滤：GET + script/style（destination 为空时按 .js/.css 后缀）。",
+          "范围过滤：仅 59 个 iframe 应用白名单内的 /e-static/<APP ID>/，同源或受信跨域；门户 /static/ 与 /libs/、非白名单、非受信跨域一律跳过。worker 运行即检查，无开关 / 无消息。"
+        ],
+        "codeBlocks": [
+          {
+            "label": "public/sw.js · fetch",
+            "lang": "js",
+            "code": "self.addEventListener('fetch', (event) => {\n  // 从不 event.respondWith(...)\n  // 仅旁路观察符合白名单的 JS/CSS\n  maybeCheckInBackground(event.request)\n})"
+          }
+        ],
+        "files": [
+          "public/sw.js"
+        ]
+      }
+    },
+    {
+      "id": "n-flow-decode",
+      "zone": "zone-flow",
+      "kind": "step",
+      "tone": "amber",
+      "badge": "步骤 04",
+      "title": "解码校验与 reload 重试",
+      "summary": "读 body 触发解码；失败则原 URL + cache:'reload' 再读一次。",
+      "bullets": [
+        "仅重试一次，再失败放弃",
+        "opaque 跳过读体"
+      ],
+      "layout": {
+        "order": 4,
+        "span": "auto"
+      },
+      "detail": {
+        "kicker": "FLOW · 解码与重试",
+        "paragraphs": [
+          "后台读取沿用原请求的 mode/credentials，读 body（arrayBuffer）触发完整解码——坏缓存通常在解码阶段才暴露。opaque 响应跳过读体。",
+          "失败 → 原 URL + cache:'reload' 再读一次，仅一次；再失败即放弃，不影响页面。这只帮后续请求绕过本地坏缓存，不修复「当前这次」失败。"
+        ],
+        "notes": [
+          "不缓存资源响应，不改 HTTP 缓存 TTL"
+        ]
+      }
+    },
+    {
+      "id": "n-flow-ttl",
+      "zone": "zone-flow",
+      "kind": "step",
+      "tone": "neutral",
+      "badge": "步骤 05",
+      "title": "5 分钟 TTL 惰性去重",
+      "summary": "检查完成写入 Map<URL, expiresAt>，成功/失败均保留 5 分钟；惰性到期。",
+      "bullets": [
+        "pending≤50 · 并发≤4 · Map≤500",
+        "重启后内存态重置"
+      ],
+      "layout": {
+        "order": 5,
+        "span": "auto"
+      },
+      "detail": {
+        "kicker": "FLOW · TTL 去重",
+        "paragraphs": [
+          "checkedUrls 使用 Map<完整 URL, expiresAt>：本轮后台检查完成时写入，成功 / 失败都保留 5 分钟。TTL 只是「记录多久后可再次检查」，不是缓存资源内容。",
+          "到期采用惰性语义：只有下一次真实请求到来时才判断并重新检查，没有定时器。pendingUrls 继续保护排队和执行中的 URL。Map 最多 500 条，按插入顺序淘汰最早记录；纯内存不持久化，容量淘汰或 worker 重启可能提前丢失记录。"
+        ],
+        "kv": [
+          {
+            "label": "TTL",
+            "value": "5 分钟"
+          },
+          {
+            "label": "pending",
+            "value": "≤ 50"
+          },
+          {
+            "label": "并发",
+            "value": "≤ 4"
+          },
+          {
+            "label": "Map",
+            "value": "≤ 500"
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-guards",
+      "zone": "zone-guard",
+      "kind": "checklist",
+      "tone": "green",
+      "badge": "六层收敛",
+      "title": "安全边界清单",
+      "summary": "从默认不注册到有界旁路读取，六层逐级压低风险。",
+      "bullets": [
+        "默认不注册，严格命中才 register",
+        "从不 respondWith，不接管响应",
+        "仅 iframe 白名单 /e-static/",
+        "TTL·容量·重试有界；延迟停用已接受"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 3
+      },
+      "detail": {
+        "kicker": "SAFETY · 六层",
+        "sections": [
+          {
+            "heading": "1. 默认不注册",
+            "paragraphs": [
+              "不命中 portal_asset_decode_check_gray（包括缺键、接口失败）时，页面只查询自有 root registration 并注销，不会注册新 worker。只有 isGray === true 才 register。"
+            ]
+          },
+          {
+            "heading": "2. 不接管响应",
+            "paragraphs": [
+              "fetch 处理器从不调用 respondWith()。SW 有 bug 最坏也只是「后台多读 / 少读几个资源」，页面加载路径与不注册 SW 时完全一致。"
+            ]
+          },
+          {
+            "heading": "3. 运行即检查",
+            "paragraphs": [
+              "没有 ENABLE / DISABLE / SYNC_REQUEST、没有灰度内存开关、恢复握手或 generation。worker 一旦运行就按白名单检查。"
+            ]
+          },
+          {
+            "heading": "4. 仅 iframe 白名单",
+            "paragraphs": [
+              "只检查 59 个 iframe 型应用的 /e-static/<APP ID>/ JS/CSS；门户 /static/、/libs/、非白名单、非受信跨域一律不读。"
+            ]
+          },
+          {
+            "heading": "5. TTL / 容量 / 重试有界",
+            "paragraphs": [
+              "Map 5 分钟 TTL；pending ≤ 50、并发 ≤ 4、Map ≤ 500；每 URL 失败后仅 reload 1 次。"
+            ]
+          },
+          {
+            "heading": "6. 延迟停用",
+            "paragraphs": [
+              "unregister 不立即停止已有受控页面；完整刷新或关闭后才退出。这是明确接受的语义。"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-files",
+      "zone": "zone-guard",
+      "kind": "files",
+      "tone": "neutral",
+      "badge": "改动范围",
+      "title": "6 个变更文件",
+      "summary": "2 源文件 + 1 SW + 2 测试 + 1 枚举；未改业务组件。",
+      "bullets": [
+        "public/sw.js · Worker 本体",
+        "asset-decode-sw.ts · 唯一灰度入口",
+        "enum.ts + common.ts · 枚举与接入",
+        "2 个 *.spec.ts · 页面/Worker 单测"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 3
+      },
+      "detail": {
+        "kicker": "SCOPE · 文件",
+        "paragraphs": [
+          "对现有系统的侵入只有 common.ts 一个 action 的内部重构（对外行为不变）和一个枚举项。SW 与控制器都是新增文件，未命中灰度时 sw.js 不会被注册；注销也只清理自有 root registration。回滚只需摘掉灰度键或 revert 分支。"
+        ],
+        "files": [
+          "public/sw.js",
+          "src/utils/asset-decode-sw.ts",
+          "src/config/enum.ts",
+          "src/store/modules/common.ts",
+          "tests/unit/utils/asset-decode-sw.spec.ts",
+          "tests/unit/utils/asset-decode-sw-worker.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "n-test-page",
+      "zone": "zone-guard",
+      "kind": "test",
+      "tone": "blue",
+      "badge": "单测 · 页面侧",
+      "title": "asset-decode-sw.spec.ts",
+      "summary": "锁住严格命中只注册、未命中注销自有、归属识别与失败降级。",
+      "bullets": [
+        "命中只 register，不查不注销",
+        "未命中/缺键注销自有 root",
+        "其他 scriptURL 不误删",
+        "不支持/失败均降级不抛错"
+      ],
+      "layout": {
+        "order": 3,
+        "span": 3
+      },
+      "detail": {
+        "kicker": "TESTS · Page",
+        "paragraphs": [
+          "页面侧单测覆盖注册/注销生命周期与降级路径；具体用例数量以当前源码为准。"
+        ],
+        "files": [
+          "tests/unit/utils/asset-decode-sw.spec.ts"
+        ],
+        "sections": [
+          {
+            "heading": "完整用例摘要",
+            "items": [
+              "L1 严格灰度命中时只 register('/sw.js', { scope: '/' })，不查注册、不注销",
+              "L2 未命中 / 缺键 / 非数组列表时查询 getRegistration('/') 并注销自有 root registration",
+              "L3 active / waiting / installing 任一为本功能 worker 都视为自有注册",
+              "L4 root registration 属于其他 scriptURL 时不误删；无注册时安全返回",
+              "L5 不支持 Service Worker、注册失败、查询失败、注销失败均降级不抛错",
+              "L6 注册只等待 register 本身，不等待候选 worker 激活；模块加载不绑定 message 监听"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "n-test-worker",
+      "zone": "zone-guard",
+      "kind": "test",
+      "tone": "blue",
+      "badge": "单测 · Worker 侧",
+      "title": "asset-decode-sw-worker.spec.ts",
+      "summary": "锁住无消息即检查、白名单范围、reload 一次、TTL 惰性与重启重置。",
+      "bullets": [
+        "无消息即检查；从不 respondWith",
+        "仅白名单 /e-static/ 命中",
+        "失败仅 reload 一次；TTL 写入",
+        "重启内存重置；skipWaiting + claim"
+      ],
+      "layout": {
+        "order": 4,
+        "span": 3
+      },
+      "detail": {
+        "kicker": "TESTS · Worker",
+        "paragraphs": [
+          "Worker 侧单测覆盖白名单 / TTL / 容量 / 重启语义。发布前人工冒烟见 docs/asset-decode-sw-smoke.html。",
+          "灰度键在测试环境可通过灰度后台或代理注入 {\"functionKey\":\"portal_asset_decode_check_gray\",\"isGray\":true}。"
+        ],
+        "files": [
+          "tests/unit/utils/asset-decode-sw-worker.spec.ts",
+          "docs/asset-decode-sw-smoke.html"
+        ],
+        "sections": [
+          {
+            "heading": "完整用例摘要",
+            "items": [
+              "W1 启动后无任何页面消息，首条匹配资源直接检查；从不 respondWith",
+              "W2 仅白名单应用 /e-static/<APP>/（同源 / 受信跨域）命中；门户 /static、/libs、非白名单、非受信跨域跳过",
+              "W3 受信跨域 e-static 保留 mode / credentials；opaque 响应跳过读体",
+              "W4 读 body 失败后仅原 URL cache:'reload' 一次；成功/失败均写入 Map 保留 5 分钟",
+              "W5 pending 上限 50、并发上限 4、Map 上限 500；失败任务仍继续排空队列",
+              "W6 模拟 worker 重启后首条匹配资源再次检查，Map / pending / queue 内存态重置",
+              "W7 install 调用 skipWaiting，activate 调用 clients.claim",
+              "W8 TTL 惰性到期：过期后仅由下一次真实请求触发重查，无定时器"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-pain-to-conclusion",
+      "from": "n-pain-cache",
+      "to": "n-conclusion",
+      "label": "驱动方案",
+      "kind": "support"
+    },
+    {
+      "id": "e-pain2-to-conclusion",
+      "from": "n-pain-intercept",
+      "to": "n-conclusion",
+      "label": "需要 SW 观察层",
+      "kind": "support"
+    },
+    {
+      "id": "e-pain3-to-conclusion",
+      "from": "n-pain-respondwith",
+      "to": "n-conclusion",
+      "label": "排除全量拦截",
+      "kind": "support"
+    },
+    {
+      "id": "e-flow-1",
+      "from": "n-flow-gray",
+      "to": "n-flow-register",
+      "label": "严格命中",
+      "kind": "flow"
+    },
+    {
+      "id": "e-flow-2",
+      "from": "n-flow-register",
+      "to": "n-flow-fetch",
+      "label": "旁路读取",
+      "kind": "flow"
+    },
+    {
+      "id": "e-flow-3",
+      "from": "n-flow-fetch",
+      "to": "n-flow-decode",
+      "label": "解码失败→reload",
+      "kind": "flow"
+    },
+    {
+      "id": "e-flow-4",
+      "from": "n-flow-decode",
+      "to": "n-flow-ttl",
+      "label": "写回 TTL",
+      "kind": "flow"
+    },
+    {
+      "id": "e-matrix-to-flow",
+      "from": "n-matrix",
+      "to": "n-flow-register",
+      "label": "现行注册语义",
+      "kind": "relate"
+    },
+    {
+      "id": "e-static-to-fetch",
+      "from": "n-tradeoff-static",
+      "to": "n-flow-fetch",
+      "label": "范围收窄",
+      "kind": "relate"
+    },
+    {
+      "id": "e-unreg-to-register",
+      "from": "n-tradeoff-unregister",
+      "to": "n-flow-register",
+      "label": "延迟停用",
+      "kind": "relate"
+    },
+    {
+      "id": "e-guards-to-conclusion",
+      "from": "n-guards",
+      "to": "n-conclusion",
+      "label": "风险收敛",
+      "kind": "support"
+    },
+    {
+      "id": "e-guards-to-fetch",
+      "from": "n-guards",
+      "to": "n-flow-fetch",
+      "label": "0× respondWith",
+      "kind": "relate"
+    },
+    {
+      "id": "e-files-to-flow",
+      "from": "n-files",
+      "to": "n-flow-register",
+      "label": "控制器入口",
+      "kind": "relate"
+    },
+    {
+      "id": "e-test-page-to-register",
+      "from": "n-test-page",
+      "to": "n-flow-register",
+      "label": "锁注册语义",
+      "kind": "verify"
+    },
+    {
+      "id": "e-test-worker-to-ttl",
+      "from": "n-test-worker",
+      "to": "n-flow-ttl",
+      "label": "锁 TTL/白名单",
+      "kind": "verify"
+    },
+    {
+      "id": "e-metrics-to-guards",
+      "from": "n-metrics",
+      "to": "n-guards",
+      "label": "边界数字",
+      "kind": "support"
+    }
+  ]
+}

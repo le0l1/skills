@@ -1,0 +1,393 @@
+{
+  "meta": {
+    "id": "canvas-brief-triage",
+    "title": "门户微应用白屏排障复盘",
+    "subtitle": "坏缓存解码失败 · 证据分级与止血",
+    "eyebrow": "CANVAS BRIEF / TRIAGE",
+    "generatedAt": "2026-12-21",
+    "version": "1.0.0",
+    "tags": [
+      "排障",
+      "白屏",
+      "Service Worker",
+      "缓存"
+    ],
+    "defaultView": "auto",
+    "showEdges": false
+  },
+  "summary": {
+    "headline": "同源 iframe 微应用静态资源坏缓存导致解码失败白屏。",
+    "lead": "用户刷新仍命中同一份坏缓存；页面侧无统一拦截入口。结论基于日志时间线与 worker 旁路校验证据，止血采用灰度旁路 reload，而非 respondWith 接管。",
+    "oneLiner": "根因：本地 HTTP 缓存截断/错乱；排除：网关 5xx 与主站 /static 自身失败。",
+    "principles": [
+      "证据分级：已验证 / 推断 / 未验证",
+      "止血不扩大风险面",
+      "默认不画连线，靠分区与关联高亮"
+    ]
+  },
+  "archetype": {
+    "id": "triage",
+    "label": "线上排障与复盘",
+    "layout": "multi-zone"
+  },
+  "zones": [
+    {
+      "id": "z-conclusion",
+      "title": "01 结论与证据等级",
+      "subtitle": "置信度 · 取证决策 · 影响面",
+      "row": 1,
+      "col": 1,
+      "span": 6,
+      "tone": "green",
+      "width": 1040,
+      "layout": "grid"
+    },
+    {
+      "id": "z-gap",
+      "title": "03 根因 / 排除 / 缺口",
+      "subtitle": "已验证与未验证边界",
+      "row": 1,
+      "col": 2,
+      "span": 6,
+      "tone": "amber",
+      "width": 1040,
+      "layout": "grid"
+    },
+    {
+      "id": "z-timeline",
+      "title": "02 触发与时间线",
+      "subtitle": "从告警到复现的关键步骤",
+      "row": 2,
+      "col": 1,
+      "span": 12,
+      "tone": "blue",
+      "width": 2128,
+      "layout": "flow"
+    },
+    {
+      "id": "z-fix",
+      "title": "04 代码落点与止血",
+      "subtitle": "改哪里 · 怎么验证 · 回滚",
+      "row": 3,
+      "col": 1,
+      "span": 12,
+      "tone": "neutral",
+      "width": 2128,
+      "layout": "grid"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "t-conclusion",
+      "zone": "z-conclusion",
+      "kind": "summary",
+      "tone": "green",
+      "badge": "结论",
+      "title": "坏缓存解码失败（已验证）",
+      "summary": "iframe 应用 /e-static/<APP>/ JS 解码失败白屏；旁路读 body 复现同一失败，reload 后恢复。",
+      "bullets": [
+        "置信度：高（日志 + 复现）",
+        "取证：worker 旁路校验命中"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "kicker": "CONCLUSION",
+        "paragraphs": [
+          "多用户会话在同一 URL 上出现 SynError/解码失败；本地缓存体长度异常。",
+          "灰度开启旁路校验后，失败 URL 经 cache:'reload' 重取成功。"
+        ],
+        "kv": [
+          {
+            "label": "影响面",
+            "value": "命中灰度的 iframe 微应用"
+          },
+          {
+            "label": "证据等级",
+            "value": "已验证"
+          }
+        ]
+      }
+    },
+    {
+      "id": "t-metrics",
+      "zone": "z-conclusion",
+      "kind": "metrics",
+      "tone": "neutral",
+      "badge": "指标",
+      "title": "本轮取证摘要",
+      "summary": "关键数字帮助对齐影响与收敛。",
+      "metrics": [
+        {
+          "label": "复现会话",
+          "value": "3"
+        },
+        {
+          "label": "失败 URL",
+          "value": "2"
+        },
+        {
+          "label": "respondWith",
+          "value": "0"
+        },
+        {
+          "label": "TTL 窗口",
+          "value": "5m"
+        }
+      ],
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "数字来自测试环境复现台账，非生产全量统计。"
+        ]
+      }
+    },
+    {
+      "id": "t-root",
+      "zone": "z-gap",
+      "kind": "decision",
+      "tone": "red",
+      "badge": "根因",
+      "title": "本地坏缓存（已验证）",
+      "summary": "缓存体截断/编码错乱，解码阶段才暴露；刷新仍命中坏副本。",
+      "bullets": [
+        "arrayBuffer 解码失败可复现",
+        "reload 后内容长度恢复正常"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 12
+      },
+      "detail": {
+        "paragraphs": [
+          "排除网关随机 5xx：同期接入层无对应峰值。",
+          "排除主站 /static：主站已有自身重试且本次故障 URL 均在 /e-static/。"
+        ]
+      }
+    },
+    {
+      "id": "t-exclude",
+      "zone": "z-gap",
+      "kind": "checklist",
+      "tone": "amber",
+      "badge": "排除项",
+      "title": "已排除与未验证",
+      "summary": "诚实区分证据边界，避免过度归因。",
+      "bullets": [
+        "已排除：门户主站打包损坏",
+        "已排除：全站 respondWith 回归",
+        "未验证：跨地域 CDN 边缘一致性"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 12
+      },
+      "detail": {
+        "sections": [
+          {
+            "heading": "数据缺口",
+            "items": [
+              "缺少边缘节点原始缓存对象导出",
+              "生产侧尚未做按 APP ID 的失败率看板"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "t-step1",
+      "zone": "z-timeline",
+      "kind": "step",
+      "tone": "blue",
+      "badge": "T1",
+      "title": "告警触发",
+      "summary": "用户反馈白屏；JS 错误聚合出现解码类异常。",
+      "bullets": [
+        "时段集中",
+        "同一 APP 资源 URL"
+      ],
+      "layout": {
+        "order": 1,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "告警来自错误聚合看板，非单一用户偶发。"
+        ]
+      }
+    },
+    {
+      "id": "t-step2",
+      "zone": "z-timeline",
+      "kind": "step",
+      "tone": "blue",
+      "badge": "T2",
+      "title": "范围收敛",
+      "summary": "确认故障面在 iframe /e-static，而非门户壳层。",
+      "bullets": [
+        "主站可打开",
+        "iframe 内脚本失败"
+      ],
+      "layout": {
+        "order": 2,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "对比同源主文档与 iframe 子文档请求差异。"
+        ]
+      }
+    },
+    {
+      "id": "t-step3",
+      "zone": "z-timeline",
+      "kind": "step",
+      "tone": "amber",
+      "badge": "T3",
+      "title": "复现坏缓存",
+      "summary": "旁路读取触发解码失败；reload 后成功。",
+      "bullets": [
+        "只读不接管",
+        "失败最多重试 1 次"
+      ],
+      "layout": {
+        "order": 3,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "复现环境注入灰度键 portal_asset_decode_check_gray。"
+        ]
+      }
+    },
+    {
+      "id": "t-step4",
+      "zone": "z-timeline",
+      "kind": "step",
+      "tone": "green",
+      "badge": "T4",
+      "title": "止血生效",
+      "summary": "后续请求绕过坏缓存；页面加载路径未被 SW 改写。",
+      "bullets": [
+        "0× respondWith",
+        "灰度可摘除回滚"
+      ],
+      "layout": {
+        "order": 4,
+        "span": "auto"
+      },
+      "detail": {
+        "paragraphs": [
+          "回滚策略：摘除灰度键并刷新受控旧页。"
+        ]
+      }
+    },
+    {
+      "id": "t-code",
+      "zone": "z-fix",
+      "kind": "code",
+      "tone": "blue",
+      "badge": "落点",
+      "title": "旁路校验关键片段",
+      "summary": "fetch 事件只观察，不 respondWith。",
+      "code": "self.addEventListener('fetch', (event) => {\n  // never event.respondWith(...)\n  maybeCheckInBackground(event.request)\n})",
+      "bullets": [
+        "public/sw.js",
+        "asset-decode-sw.ts"
+      ],
+      "layout": {
+        "order": 1,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "完整逻辑见 worker 单测与讲解文档。"
+        ],
+        "files": [
+          "public/sw.js",
+          "src/utils/asset-decode-sw.ts"
+        ]
+      }
+    },
+    {
+      "id": "t-fix",
+      "zone": "z-fix",
+      "kind": "decision",
+      "tone": "green",
+      "badge": "止血",
+      "title": "灰度旁路 + reload",
+      "summary": "严格命中才注册；失败 URL 有界重试；延迟停用可接受。",
+      "bullets": [
+        "不扩大为全站拦截",
+        "单测锁白名单与 TTL"
+      ],
+      "layout": {
+        "order": 2,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "验证：页面侧/Worker 侧单测 + 冒烟台。"
+        ]
+      }
+    },
+    {
+      "id": "t-shot",
+      "zone": "z-fix",
+      "kind": "image",
+      "tone": "neutral",
+      "badge": "示意",
+      "title": "校验通过标记（示意）",
+      "summary": "本地 SVG 内嵌示例，演示 image 卡片。",
+      "image": {
+        "src": "assets/mark.svg",
+        "caption": "fixtures/assets/mark.svg（构建时 base64 内嵌）",
+        "alt": "ok mark"
+      },
+      "layout": {
+        "order": 3,
+        "span": 4
+      },
+      "detail": {
+        "paragraphs": [
+          "真实排障可替换为脱敏截图。"
+        ]
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "from": "t-step1",
+      "to": "t-conclusion",
+      "label": "触发结论",
+      "kind": "support"
+    },
+    {
+      "id": "r2",
+      "from": "t-root",
+      "to": "t-conclusion",
+      "label": "根因支撑",
+      "kind": "support"
+    },
+    {
+      "id": "r3",
+      "from": "t-fix",
+      "to": "t-step4",
+      "label": "止血动作",
+      "kind": "relate"
+    },
+    {
+      "id": "r4",
+      "from": "t-code",
+      "to": "t-fix",
+      "label": "实现落点",
+      "kind": "verify"
+    }
+  ]
+}
